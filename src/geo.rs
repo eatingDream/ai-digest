@@ -394,15 +394,12 @@ fn is_primary_citation_url(url: &str) -> bool {
         return false;
     };
     let host = host.strip_prefix("www.").unwrap_or(&host);
-    !matches!(
-        host,
-        "x.com"
-            | "twitter.com"
-            | "reddit.com"
-            | "old.reddit.com"
-            | "news.ycombinator.com"
-            | "mp.weixin.qq.com"
-    )
+    !(host == "reddit.com"
+        || host.ends_with(".reddit.com")
+        || matches!(
+            host,
+            "x.com" | "twitter.com" | "news.ycombinator.com" | "mp.weixin.qq.com"
+        ))
 }
 
 fn feed_sibling(feed_path: &str, filename: &str) -> String {
@@ -2555,4 +2552,41 @@ fn validate_md_path(path: &str) -> Result<()> {
         "invalid GEO Markdown path"
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_primary_citation_url;
+
+    #[test]
+    fn primary_citation_url_excludes_all_reddit_subdomains_and_social_mirrors() {
+        for excluded in [
+            "https://reddit.com/r/MachineLearning/comments/abc",
+            "https://www.reddit.com/r/LocalLLaMA/comments/abc",
+            "https://old.reddit.com/r/MachineLearning/comments/abc",
+            "https://new.reddit.com/r/MachineLearning/comments/abc",
+            "https://sh.reddit.com/r/MachineLearning/comments/abc",
+            "https://np.reddit.com/r/MachineLearning/comments/abc",
+            "https://x.com/example/status/123",
+            "https://twitter.com/example/status/123",
+            "https://news.ycombinator.com/item?id=123",
+            "https://mp.weixin.qq.com/s/abc",
+        ] {
+            assert!(
+                !is_primary_citation_url(excluded),
+                "{excluded} must be excluded from primary citations"
+            );
+        }
+        for primary in [
+            "https://arxiv.org/abs/2501.00001",
+            "https://openai.com/index/example",
+            "https://notreddit.com/post",
+            "https://reddit.com.example.org/post",
+        ] {
+            assert!(
+                is_primary_citation_url(primary),
+                "{primary} must be treated as a primary citation"
+            );
+        }
+    }
 }

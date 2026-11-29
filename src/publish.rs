@@ -1570,8 +1570,7 @@ fn strict_existing_artifacts(ctx: &SiteContext) -> Result<()> {
             let key_path = paths.public.join(format!("{}.txt", cfg.indexnow_key));
             ensure!(
                 fs::read_to_string(&key_path).ok().as_deref() == Some(cfg.indexnow_key.as_str()),
-                "prepared public bundle is missing matching IndexNow key file /{}.txt",
-                cfg.indexnow_key
+                "prepared public bundle is missing matching INDEXNOW_KEY verification file"
             );
         }
     }
@@ -2403,6 +2402,15 @@ async fn submit_indexnow(cfg: &SiteConfig, origin: &str, canonical_urls: &[Strin
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| INDEXNOW_DEFAULT_ENDPOINT.to_owned());
     let endpoint = Url::parse(&endpoint_raw).context("invalid DIGEST_INDEXNOW_ENDPOINT")?;
+    submit_indexnow_to(cfg, endpoint, origin, canonical_urls).await
+}
+
+async fn submit_indexnow_to(
+    cfg: &SiteConfig,
+    endpoint: Url,
+    origin: &str,
+    canonical_urls: &[String],
+) -> Result<u16> {
     let loopback = loopback_base(&endpoint);
     ensure!(
         (endpoint.scheme() == "https" || (endpoint.scheme() == "http" && loopback))
@@ -2461,7 +2469,8 @@ async fn submit_indexnow(cfg: &SiteConfig, origin: &str, canonical_urls: &[Strin
         .post(endpoint)
         .json(&payload)
         .send()
-        .await?;
+        .await
+        .map_err(|e| anyhow::anyhow!("IndexNow request failed: {}", e.without_url()))?;
     let status = res.status();
     ensure!(
         status.is_success(),
@@ -3112,5 +3121,39 @@ mod upload_tests {
         // Single item whose encoded size exceeds batch cap is rejected (even on an empty batch).
         assert!(validate_upload_item_fit(1024, 2048, 2048).is_err());
         assert!(validate_upload_item_fit(1024, 2046, 2048).is_ok());
+    }
+
+    #[tokio::test]
+    async fn submit_indexnow_to_redacts_endpoint_url_on_transport_error() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        drop(listener);
+
+        let cfg = SiteConfig {
+            indexnow_key: "a".repeat(16),
+            ..SiteConfig::default()
+        };
+        let secret_token = "supersecretquerytoken99";
+        let endpoint = Url::parse(&format!(
+            "http://127.0.0.1:{port}/indexnow?token={secret_token}"
+        ))
+        .unwrap();
+        let err = submit_indexnow_to(
+            &cfg,
+            endpoint,
+            "https://ai.example.org",
+            &["https://ai.example.org/".to_owned()],
+        )
+        .await
+        .unwrap_err();
+        let msg = format!("{err:#}");
+        assert!(
+            msg.contains("IndexNow request failed:"),
+            "unexpected error message: {msg}"
+        );
+        assert!(
+            !msg.contains(secret_token) && !msg.contains("?token="),
+            "IndexNow transport error must not leak endpoint URL/query: {msg}"
+        );
     }
 }
