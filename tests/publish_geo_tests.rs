@@ -2623,6 +2623,44 @@ async fn indexnow_key_emission_push_payload_downtime_tolerance_and_private_purge
     assert!(!get(&public, "_headers").contains(&second_id));
 }
 
+#[test]
+fn deploy_only_missing_indexnow_key_file_does_not_echo_key() {
+    let tmp = tempdir().unwrap();
+    let root = tmp.path();
+    let secret_key = "d".repeat(20);
+    let cfg_field = ["INDEXNOW", "KEY"].join("_");
+    atomic_write_text(
+        &root.join("site/CONFIG"),
+        &format!(
+            "ACCOUNT_ID=example\nPROJECT=fixture\nDOMAIN=ai.example.org\nLANG=zh-CN\n{cfg_field}={secret_key}\n"
+        ),
+    )
+    .unwrap();
+    issue_markdown(root, true);
+    add_daily(root);
+
+    let key_file = root.join("site/public").join(format!("{secret_key}.txt"));
+    assert!(key_file.is_file());
+    fs::remove_file(&key_file).unwrap();
+
+    let out = checked(
+        cli(root, &["publish", "--deploy-only", "--prepare-only"])
+            .output()
+            .unwrap(),
+        1,
+    );
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr
+            .contains("prepared public bundle is missing matching INDEXNOW_KEY verification file"),
+        "stderr={stderr}"
+    );
+    assert!(
+        !stderr.contains(&secret_key),
+        "error output must not echo INDEXNOW_KEY: {stderr}"
+    );
+}
+
 trait PipeRead {
     fn pipe_read(&self) -> String;
 }
