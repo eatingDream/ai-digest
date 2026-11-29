@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 The project uses [Semantic Versioning](https://semver.org/) and updates this file automatically via [Release Please](https://github.com/googleapis/release-please) from Conventional Commits.
 
+## [1.4.3](https://github.com/eatingDream/ai-digest/compare/v1.4.2...v1.4.3) (2026-11-29)
+
+
+### Bug Fixes
+
+* **seo:** version /favicon.svg href and redirect /favicon.ico to bust browser cache ([#81](https://github.com/eatingDream/ai-digest/issues/81)) ([34bd8a5](https://github.com/eatingDream/ai-digest/commit/34bd8a58c2b3fc6ed2d32ad1ac15cd71566191e4))
+
 ## [1.4.2](https://github.com/eatingDream/ai-digest/compare/v1.4.1...v1.4.2) (2026-11-29)
 
 
