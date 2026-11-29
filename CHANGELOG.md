@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 The project uses [Semantic Versioning](https://semver.org/) and updates this file automatically via [Release Please](https://github.com/googleapis/release-please) from Conventional Commits.
 
+## [1.4.2](https://github.com/eatingDream/ai-digest/compare/v1.4.1...v1.4.2) (2026-11-29)
+
+
+### Bug Fixes
+
+* **security,geo:** redact IndexNow errors/keys, filter all Reddit subdomains, and tune CodeRabbit config ([#79](https://github.com/eatingDream/ai-digest/issues/79)) ([0f0387b](https://github.com/eatingDream/ai-digest/commit/0f0387b53030d2873532736f515ae7758889ce8b))
+
 ## [1.4.1](https://github.com/eatingDream/ai-digest/compare/v1.4.0...v1.4.1) (2026-11-28)
 
 
