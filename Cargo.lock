@@ -54,7 +54,7 @@ dependencies = [
 
 [[package]]
 name = "ai-digest"
-version = "1.4.2"
+version = "1.4.3"
 dependencies = [
  "aes-gcm",
  "anyhow",
