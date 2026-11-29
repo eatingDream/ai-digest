@@ -859,9 +859,15 @@ pub fn inject_geo_head(
     static TITLE: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"(?is)<title>.*?</title\s*>").unwrap());
     static HEAD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)</head\s*>").unwrap());
+    static FAVICON_LINK: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"(?i)(<link\b[^>]*?\bhref=)["']/favicon\.svg(?:\?v=[0-9a-f]+)?["']"#).unwrap()
+    });
     let html = strip_marked(html, "digest-meta");
     let html = strip_marked(&html, "digest-geo-head");
     let html = ROBOTS.replace_all(&html, "");
+    let html = FAVICON_LINK.replace_all(&html, |caps: &regex::Captures<'_>| {
+        format!("{}\"{}\"", &caps[1], assets::FAVICON_HREF.as_str())
+    });
     let seo_title = seo_page_title(page, origin, title);
     let mut clean = TITLE
         .replacen(&html, 1, |_: &regex::Captures<'_>| {
@@ -2171,11 +2177,14 @@ pub(crate) fn public_worker_config(public: &Path, config: &SiteConfig) -> Result
         .context("finalize response headers before building the worker")?;
     let (global_headers, cache_rules) = parse_headers(&headers);
     validate_worker_csp_headers(&headers, &global_headers)?;
-    let redirects = match fs::read_to_string(public.join("_redirects")) {
+    let mut redirects = match fs::read_to_string(public.join("_redirects")) {
         Ok(s) => parse_redirects(&s),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
         Err(e) => return Err(e.into()),
     };
+    if !redirects.iter().any(|(src, _, _)| src == "/favicon.ico") {
+        redirects.push(("/favicon.ico".into(), assets::FAVICON_HREF.clone(), 302));
+    }
     let link_header = global_headers
         .iter()
         .find(|(k, _)| k.eq_ignore_ascii_case("Link"))

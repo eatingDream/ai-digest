@@ -455,7 +455,12 @@ fn page_head(
         )
         .unwrap();
     }
-    out.push_str("<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">\n");
+    writeln!(
+        out,
+        "<link rel=\"icon\" href=\"{}\" type=\"image/svg+xml\">",
+        *assets::FAVICON_HREF
+    )
+    .unwrap();
     if noindex {
         out.push_str("<meta name=\"robots\" content=\"noindex,nofollow\">\n");
     }

@@ -509,7 +509,7 @@ fn builtin_unlock(options: UnlockOptions<'_>) -> Result<String> {
 <meta name="color-scheme" content="dark">
 <script>{boot}</script>
 <title>{title}</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{favicon_href}" type="image/svg+xml">
 <meta name="robots" content="noindex,nofollow">
 <!-- digest-geo-head:start --><!-- digest-geo-head:end -->
 <style>{css}</style>
@@ -531,6 +531,7 @@ fn builtin_unlock(options: UnlockOptions<'_>) -> Result<String> {
 "##,
         theme_dark = assets::THEME_DARK_BG,
         boot = assets::BOOT_JS,
+        favicon_href = assets::FAVICON_HREF.as_str(),
         css = assets::UNLOCK_CSS,
         unlock = assets::UNLOCK_JS,
         title = t("pw_title"),

@@ -1001,6 +1001,9 @@ const absent = await req('/missing');
 assert.equal(absent.status, 404);
 assert.equal(absent.headers.get('cache-control'), 'no-store');
 assert.equal(absent.headers.get('x-robots-tag'), 'noindex, nofollow');
+const favIco = await req('/favicon.ico');
+assert.equal(favIco.status, 302);
+assert.match(favIco.headers.get('location') || '', /\/favicon\.svg\?v=[0-9a-f]{8}$/);
 
 // Edge cache (caches.default) HIT/MISS for HTML vs ?__repr=md, HEAD safety, and no-store bypass
 const edgeMap = new Map();
@@ -2212,6 +2215,39 @@ fn seo_geo_comprehensive_hreflang_jsonld_feeds_api_catalog_and_security() {
         .find(|n| n["@type"] == "BreadcrumbList")
         .expect("BreadcrumbList");
     assert_eq!(crumbs["itemListElement"].as_array().unwrap().len(), 3);
+
+    // Pre-rendered legacy HTML with unversioned /favicon.svg gets cache-busted on decorate_public_html
+    let legacy_unversioned =
+        en_daily_html.replacen(&*ai_digest::assets::FAVICON_HREF, "/favicon.svg", 1);
+    assert!(legacy_unversioned.contains(r#"href="/favicon.svg""#));
+    let mut legacy_page = geo::GeoPage {
+        rel_html: "en/daily/2026-01-15.html".into(),
+        url_path: "/en/daily/2026-01-15".into(),
+        canonical_path: "/en/daily/2026-01-15".into(),
+        rel_md: "en/daily/2026-01-15.md".into(),
+        lang: Lang::En,
+        page_type: geo::PageType::Issue,
+        kind: "daily".into(),
+        label: DAILY.into(),
+        date_iso: DAILY.into(),
+        ..geo::GeoPage::default()
+    };
+    let legacy_decorated = geo::decorate_public_html(
+        &legacy_unversioned,
+        &mut legacy_page,
+        &[],
+        "https://ai.example.org",
+        true,
+    )
+    .unwrap();
+    assert!(
+        legacy_decorated.contains(&format!(r#"href="{}""#, *ai_digest::assets::FAVICON_HREF)),
+        "decorate_public_html must rewrite unversioned favicon href to versioned href"
+    );
+    assert!(
+        !legacy_decorated.contains(r#"href="/favicon.svg""#),
+        "decorate_public_html must not leave unversioned favicon href"
+    );
 
     let index_ld = extract_ld(&en_index_html);
     let igraph = index_ld["@graph"].as_array().expect("index @graph");
