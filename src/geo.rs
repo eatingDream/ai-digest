@@ -860,7 +860,8 @@ pub fn inject_geo_head(
         LazyLock::new(|| Regex::new(r"(?is)<title>.*?</title\s*>").unwrap());
     static HEAD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)</head\s*>").unwrap());
     static FAVICON_LINK: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?i)(<link\b[^>]*?\bhref=)["']/favicon\.svg(?:\?v=[0-9a-f]+)?["']"#).unwrap()
+        Regex::new(r#"(?i)(<link\b[^>]*?\s+href\s*=\s*)["']/favicon\.svg(?:\?v=[0-9a-f]+)?["']"#)
+            .unwrap()
     });
     let html = strip_marked(html, "digest-meta");
     let html = strip_marked(&html, "digest-geo-head");
