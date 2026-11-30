@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 The project uses [Semantic Versioning](https://semver.org/) and updates this file automatically via [Release Please](https://github.com/googleapis/release-please) from Conventional Commits.
 
+## [1.4.4](https://github.com/eatingDream/ai-digest/compare/v1.4.3...v1.4.4) (2026-11-30)
+
+
+### Bug Fixes
+
+* **fetch:** update deepseek_news URL from 404 /news/news1 to /updates/ ([#83](https://github.com/eatingDream/ai-digest/issues/83)) ([2597b8f](https://github.com/eatingDream/ai-digest/commit/2597b8f4ace79fe37ee70e825a4c773fd9f1fe79))
+
 ## [1.4.3](https://github.com/eatingDream/ai-digest/compare/v1.4.2...v1.4.3) (2026-11-29)
 
 
