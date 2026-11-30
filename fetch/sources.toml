@@ -360,7 +360,7 @@ id = "deepseek_news"
 name = "DeepSeek API 新闻"
 type = "html_links"
 url = "https://api-docs.deepseek.com/updates/"
-pattern = '^/news/news\d+$'
+pattern = '^/news/news\d+/?$'
 channel = "lab"
 kind = "lab_post"
 
