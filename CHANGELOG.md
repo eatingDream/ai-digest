@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 The project uses [Semantic Versioning](https://semver.org/) and updates this file automatically via [Release Please](https://github.com/googleapis/release-please) from Conventional Commits.
 
+## [1.4.5](https://github.com/eatingDream/ai-digest/compare/v1.4.4...v1.4.5) (2026-12-02)
+
+
+### Documentation
+
+* **agents:** document public Cloudflare Pages deploy verification steps ([#88](https://github.com/eatingDream/ai-digest/issues/88)) ([ef2aec7](https://github.com/eatingDream/ai-digest/commit/ef2aec79031d90e84b07789376aa7ddab7ffa227))
+
 ## [1.4.4](https://github.com/eatingDream/ai-digest/compare/v1.4.3...v1.4.4) (2026-11-30)
 
 
