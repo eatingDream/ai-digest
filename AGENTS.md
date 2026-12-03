@@ -34,10 +34,10 @@ CI (`.github/workflows/ci.yml`) also checks `strings target/release/ai-digest` f
 |---|---|
 | `Cargo.toml`, `build.rs`, `src/` | Single `ai-digest` Rust crate (strict lower-triangular module DAG; embeds `web/dist/*` at compile time) |
 | `src/fetch/` | Recall (`fetch`) & curation helpers (`cand`, `check-cands`, `page`, `weekly-late`, `xparse`), plus `src/ledger.rs` |
-| `src/render.rs`, `src/math.rs`, `src/parser.rs` | Markdown → single-file HTML (Opus editorial UI, build-time LaTeX inline math, `--md-en` bilingual toggle) & dual-era HTML5 parser |
-| `src/geo.rs` | Public Level 5/5 GEO & Agent Readiness (`ENCRYPT=0` only): `robots.txt` Content Signals, `sitemap.xml`, `llms.txt`/`llms-full.txt`, Atom feeds, JSON-LD, `.md` mirrors, `/.well-known/agent-skills/`, `search-index.json`, and `_worker.js` config injection |
-| `src/crypto.rs`, `src/net.rs`, `src/verify.rs` | Privacy scan, build-time SHA-256 CSP header finalizer, opt-in AES-256-GCM+gzip encryption (`ENCRYPT=1`), SSRF-hardened HTTP client, native verifier |
-| `src/publish.rs`, `src/i18n.rs`, `src/model.rs`, `src/assets.rs`, `src/version.rs` | Publish orchestrator (`--init`, `--issue`, `--remove`, `--rebuild`, `--rerender-all`, `--rotate-password`, `--demo`), bilingual i18n, shared models |
+| `src/render/`, `src/math.rs`, `src/parser/` | Markdown → single-file HTML (Opus editorial UI, build-time LaTeX inline math, `--md-en` bilingual toggle) & dual-era HTML5 parser |
+| `src/geo/` | Public Level 5/5 GEO & Agent Readiness (`ENCRYPT=0` only): `robots.txt` Content Signals, `sitemap.xml`, `llms.txt`/`llms-full.txt`, Atom feeds, JSON-LD, `.md` mirrors, `/.well-known/agent-skills/`, `search-index.json`, and `_worker.js` config injection |
+| `src/crypto/`, `src/net.rs`, `src/verify.rs` | Privacy scan, build-time SHA-256 CSP header finalizer, opt-in AES-256-GCM+gzip encryption (`ENCRYPT=1`), SSRF-hardened HTTP client, native verifier |
+| `src/publish/`, `src/i18n.rs`, `src/model.rs`, `src/model/`, `src/assets.rs`, `src/version.rs` | Publish orchestrator (`--init`, `--issue`, `--remove`, `--rebuild`, `--rerender-all`, `--rotate-password`, `--demo`), bilingual i18n, shared models & DigestIR state |
 | `web/ui-theme.json`, `web/src/{css,ts}/`, `web/build.ts`, `web/dist/`, `web/tests/` | Declarative Lucid Indigo palette + motion config, strict TypeScript + CSS frontend, deterministic `esbuild` pipeline (committed `web/dist/*` + `verify_decrypt.mjs`), Vitest suite (budgets, CSS hygiene, Worker, WebCrypto parity) |
 | `fetch/` | Source registry (`sources.toml`), `preferences.example.json`, optional X recall protocol (`x-recall*.md`), arXiv troubleshooting |
 | `prompts/<en\|zh-CN>/{papers,daily,weekly}.md` | Self-contained agent prompts; each starts with a "Run contract" table |
@@ -45,10 +45,10 @@ CI (`.github/workflows/ci.yml`) also checks `strings target/release/ai-digest` f
 | `skills/ai-digest/SKILL.md`, `llms.txt` | Portable Agent Skill (`agentskills.io`) and repo-level `llms.txt` directory for AI agents |
 | `site/` | `CONFIG.example`, static `public/{404.html,robots.txt,_headers}`, site docs (`site/CONFIG` is local and gitignored) |
 | `examples/` | Synthetic sample issues (`sample-{digest,weekly}.{en,zh-CN}.md`) for tests, demo, and docs |
-| `tests/` | Offline Rust integration/contract test suite (`core_tests.rs`, `cli_tests.rs`, `fetch_tests.rs`, `publish_geo_tests.rs`) |
+| `tests/` | Offline Rust integration/contract test suite (`core_tests.rs`, `cli_tests.rs`, `fetch_tests.rs`, `publish_geo_tests.rs`, `invariants_pbt_tests.rs`) |
 | `publish.sh` | Thin POSIX wrapper resolving `ai-digest` binary and forwarding to `ai-digest publish "$@"` |
 
-Gitignored working data: `runs/`, `logs/`, `html/`, `ledger.json`, `digest-*.md`, `weekly-*.md`, `site/plain|sources|public/*`, `/dist/`, `/target`, `web/node_modules`. (`web/dist/` IS committed so Rust builds without Node.)
+Gitignored working data: `runs/`, `logs/`, `html/`, `ledger.json`, `digest-*.md`, `weekly-*.md`, `site/.digest-state.json`, `site/plain|sources|public/*`, `/dist/`, `/target`, `web/node_modules`. (`web/dist/` IS committed so Rust builds without Node.)
 
 ## How the pipeline runs
 
@@ -63,7 +63,7 @@ Times are local (`DIGEST_TZ`, default UTC); natural-day windows are half-open `[
 
 File names: daily `digest-YYYY-MM-DD.md`, weekly `weekly-YYYY-MM-DD_MM-DD.md`; issue ids `daily/YYYY-MM-DD`, `weekly/YYYY-MM-DD_MM-DD`.
 
-Markdown contract (parsed by `src/parser.rs` in either language): title `**AI Digest · Daily · M/D**` or `**AI Digest · Weekly · MM/DD–MM/DD**` (zh: `**AI Digest · 日报 · M/D**`); seven `##` sections (Models, Papers, Tools & Projects, Industry & Products, Compute & Infrastructure, Safety & Policy, Opinions & Essays); numbered `###` items with a metadata line and fields In brief / Why it matters / Details (/ Follow-up in weeklies). Follow `examples/sample-digest.en.md`.
+Markdown contract (parsed by `src/parser/` in either language): title `**AI Digest · Daily · M/D**` or `**AI Digest · Weekly · MM/DD–MM/DD**` (zh: `**AI Digest · 日报 · M/D**`); seven `##` sections (Models, Papers, Tools & Projects, Industry & Products, Compute & Infrastructure, Safety & Policy, Opinions & Essays); numbered `###` items with a metadata line and fields In brief / Why it matters / Details (/ Follow-up in weeklies). Follow `examples/sample-digest.en.md`.
 
 ## Conventions
 
@@ -80,4 +80,4 @@ Markdown contract (parsed by `src/parser.rs` in either language): title `**AI Di
 - For public Cloudflare Pages deploys (`ENCRYPT=0`), deploy via `wrangler pages deploy` (or `ai-digest publish`) and verify HTTP `200`, HTML + `.md` mirrors (`Accept: text/markdown`) on `/` (and `/zh/` when companion `*.en.md` files exist), IndexNow submission (when configured), and `x-edge-cache: HIT`.
 - Read the relevant `prompts/` spec before changing pipeline behavior; use helpers (`ai-digest ledger`, `cand`, `page`) instead of loading `ledger.json`, `candidates.jsonl`, or full web pages into context.
 - Keep separate single-lang pages under `/zh/` and `/en/` when `LANG=zh-CN` has companion `*.en.md` files (with `LANG_ALT` for external companion sites and `ai-digest render --md-en` for standalone single-file bilingual output); never hand-edit or commit `/dist/`, `site/public/*`, or `runs/`.
-- Never alter encryption parameters (`PBKDF2-SHA256` 600,000 iters, `AES-256-GCM`, gzip `v:2`) or unlock DOM contracts (`id="pw"`, `id="rm"`, `id="c"`) without updating both `src/crypto.rs`/`src/verify.rs` and `web/src/ts/{unlock,verify_decrypt}.ts` + tests.
+- Never alter encryption parameters (`PBKDF2-SHA256` 600,000 iters, `AES-256-GCM`, gzip `v:2`) or unlock DOM contracts (`id="pw"`, `id="rm"`, `id="c"`) without updating both `src/crypto/`/`src/verify.rs` and `web/src/ts/{unlock,verify_decrypt}.ts` + tests.
