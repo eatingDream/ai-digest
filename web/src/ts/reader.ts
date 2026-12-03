@@ -8,6 +8,7 @@ import {
 } from "./mast";
 import {
   createJumpAnimator,
+  isAtPageBottom,
   resolveActiveSpyIndex,
   type SpyEntry,
 } from "./reader_spy";
@@ -116,6 +117,7 @@ function initReaderPane(
     isReducedMotion: () => mast.isReducedMotion(),
     shortJumpMaxMs: __MOTION_SHORT_JUMP_MS__,
     arrivedMs: __MOTION_ARRIVED_MS__,
+    onUserInterrupt: () => updateSpy(),
   });
 
   let spyEntries: SpyEntry[] = [];
@@ -169,12 +171,17 @@ function initReaderPane(
     spyEntries = next;
   };
 
+  const getMaxScrollY = (): number => {
+    const se = document.scrollingElement ?? root;
+    const vh = root.clientHeight || window.innerHeight;
+    return Math.max(0, se.scrollHeight - vh);
+  };
+
   const updateSpy = (maxScrollY?: number): void => {
     if (!isActive() || jump.isSpyLocked()) return;
     if (spyEntries.length === 0) return;
-    const docH =
-      maxScrollY ??
-      document.documentElement.scrollHeight - window.innerHeight;
+    const docH = maxScrollY ?? getMaxScrollY();
+    const atBottom = isAtPageBottom(window.scrollY, docH);
     const idx = resolveActiveSpyIndex(
       spyEntries,
       window.scrollY,
@@ -182,13 +189,13 @@ function initReaderPane(
       docH
     );
     if (idx >= 0) {
-      toc.setActiveEntry(spyEntries[idx], false);
+      toc.setActiveEntry(spyEntries[idx], false, atBottom);
     }
   };
 
   const onScroll = (): void => {
     if (!isActive()) return;
-    const docH = document.documentElement.scrollHeight - window.innerHeight;
+    const docH = getMaxScrollY();
     const prog = docH > 0 ? Math.min(1, Math.max(0, window.scrollY / docH)) : 0;
     root.style.setProperty("--read-prog", prog.toFixed(4));
     if (toc.dockTopBtn) toc.dockTopBtn.hidden = window.scrollY <= 600;
@@ -545,7 +552,10 @@ function initReaderPane(
 
   if (mainEl && typeof ResizeObserver !== "undefined") {
     const ro = new ResizeObserver(() => {
-      if (isActive()) rebuildSpyCache();
+      if (isActive()) {
+        rebuildSpyCache();
+        onScroll();
+      }
     });
     ro.observe(mainEl);
   }
@@ -621,10 +631,16 @@ function bindWindowLifecycle(getActive: () => PaneController | undefined): void 
     },
     { passive: true }
   );
-  window.addEventListener("resize", () => getActive()?.rebuildSpyCache(), {
+  const syncLayout = (): void => {
+    const active = getActive();
+    if (!active) return;
+    active.rebuildSpyCache();
+    active.onScroll();
+  };
+  window.addEventListener("resize", syncLayout, {
     passive: true,
   });
-  document.fonts?.ready?.then(() => getActive()?.rebuildSpyCache());
+  document.fonts?.ready?.then(syncLayout);
 }
 
 function initReader(): void {

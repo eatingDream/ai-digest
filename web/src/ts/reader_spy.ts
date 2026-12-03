@@ -9,7 +9,18 @@ export interface SpyEntry extends SpyPoint {
 }
 
 export const LONG_JUMP_PX = 900;
-export const BOTTOM_EPSILON_PX = 4;
+export const BOTTOM_EPSILON_PX = 16;
+
+/**
+ * Returns true when a scrollable page has reached its bottom threshold.
+ */
+export function isAtPageBottom(scrollY: number, maxScrollY: number): boolean {
+  return (
+    maxScrollY > BOTTOM_EPSILON_PX &&
+    scrollY > 0 &&
+    scrollY >= maxScrollY - BOTTOM_EPSILON_PX
+  );
+}
 
 /**
  * Resolves the active TOC entry index for the current viewport scroll position.
@@ -27,11 +38,7 @@ export function resolveActiveSpyIndex(
   if (n === 0) return -1;
   if (n === 1) return 0;
 
-  if (
-    maxScrollY > BOTTOM_EPSILON_PX &&
-    scrollY > 0 &&
-    scrollY >= maxScrollY - BOTTOM_EPSILON_PX
-  ) {
+  if (isAtPageBottom(scrollY, maxScrollY)) {
     return n - 1;
   }
 
@@ -53,8 +60,8 @@ export function resolveActiveSpyIndex(
 
 /**
  * Computes the next scrollTop for `.toc-side` so `[rowTop, rowBottom]` stays
- * inside the visible scroll window beneath `.toc-top`, or returns `null` when
- * the row is already in view.
+ * inside the visible scroll window beneath `.toc-top`, or flushes to
+ * `maxScrollTop` when the page is at bottom. Returns `null` when already aligned.
  */
 export function computeTocScrollTarget(
   scrollTop: number,
@@ -62,9 +69,14 @@ export function computeTocScrollTarget(
   stickyTop: number,
   rowTop: number,
   rowBottom: number,
-  pad = 16
+  pad = 16,
+  atBottom = false,
+  maxScrollTop?: number
 ): number | null {
   if (clientHeight <= 0) return null;
+  if (atBottom && maxScrollTop !== undefined && maxScrollTop > 0) {
+    return scrollTop < maxScrollTop ? maxScrollTop : null;
+  }
   if (rowTop < scrollTop + stickyTop + pad) {
     return Math.max(0, rowTop - stickyTop - pad);
   }
@@ -78,6 +90,7 @@ export interface JumpAnimatorOptions {
   readonly isReducedMotion: () => boolean;
   readonly shortJumpMaxMs: number;
   readonly arrivedMs: number;
+  readonly onUserInterrupt?: () => void;
 }
 
 export interface JumpAnimator {
@@ -112,8 +125,16 @@ export function createJumpAnimator(opts: JumpAnimatorOptions): JumpAnimator {
     }
   };
 
+  const clearUserInterrupt = (): void => {
+    if (cancelUserInterrupt) {
+      cancelUserInterrupt();
+      cancelUserInterrupt = null;
+    }
+  };
+
   const releaseSpyLock = (): void => {
     clearScrollEndHook();
+    clearUserInterrupt();
     spyLocked = false;
   };
 
@@ -122,10 +143,7 @@ export function createJumpAnimator(opts: JumpAnimatorOptions): JumpAnimator {
       window.cancelAnimationFrame(jumpRafId);
       jumpRafId = 0;
     }
-    if (cancelUserInterrupt) {
-      cancelUserInterrupt();
-      cancelUserInterrupt = null;
-    }
+    clearUserInterrupt();
     clearScrollEndHook();
   };
 
@@ -174,25 +192,10 @@ export function createJumpAnimator(opts: JumpAnimatorOptions): JumpAnimator {
 
     spyLocked = true;
 
-    if (opts.isReducedMotion() || dist > LONG_JUMP_PX || dist < 2) {
-      window.scrollTo({
-        top: targetY,
-        behavior: "instant" as ScrollBehavior,
-      });
-      onLanded?.(dist > LONG_JUMP_PX && !opts.isReducedMotion());
-      armSpySettle(120);
-      return;
-    }
-
-    const duration = Math.min(
-      opts.shortJumpMaxMs,
-      Math.max(90, Math.round(dist * 0.22))
-    );
-    const t0 = performance.now();
-
     const onInterrupt = (): void => {
       cancelJumpAnim();
       releaseSpyLock();
+      opts.onUserInterrupt?.();
     };
     window.addEventListener("wheel", onInterrupt, { once: true, passive: true });
     window.addEventListener("touchstart", onInterrupt, {
@@ -209,6 +212,22 @@ export function createJumpAnimator(opts: JumpAnimatorOptions): JumpAnimator {
       window.removeEventListener("pointerdown", onInterrupt);
     };
 
+    if (opts.isReducedMotion() || dist > LONG_JUMP_PX || dist < 2) {
+      window.scrollTo({
+        top: targetY,
+        behavior: "instant" as ScrollBehavior,
+      });
+      onLanded?.(dist > LONG_JUMP_PX && !opts.isReducedMotion());
+      armSpySettle(120);
+      return;
+    }
+
+    const duration = Math.min(
+      opts.shortJumpMaxMs,
+      Math.max(90, Math.round(dist * 0.22))
+    );
+    const t0 = performance.now();
+
     const step = (now: number): void => {
       const p = Math.min(1, (now - t0) / duration);
       const ease = 1 - (1 - p) * (1 - p) * (1 - p);
@@ -217,10 +236,6 @@ export function createJumpAnimator(opts: JumpAnimatorOptions): JumpAnimator {
         jumpRafId = window.requestAnimationFrame(step);
       } else {
         jumpRafId = 0;
-        if (cancelUserInterrupt) {
-          cancelUserInterrupt();
-          cancelUserInterrupt = null;
-        }
         window.scrollTo(0, targetY);
         onLanded?.(false);
         armSpySettle(100);

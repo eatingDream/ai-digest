@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   BOTTOM_EPSILON_PX,
   computeTocScrollTarget,
+  isAtPageBottom,
   resolveActiveSpyIndex,
   type SpyPoint,
 } from "../src/ts/reader_spy.ts";
@@ -126,7 +127,7 @@ describe("TOC bottom-of-page scroll-spy regression (Bug 1)", () => {
     }
   });
 
-  it("scrolls .toc-side to keep both bottom and top rows visible beneath sticky header", () => {
+  it("scrolls .toc-side to keep both bottom and top rows visible beneath sticky header and flushes flush-bottom at page bottom", () => {
     const clientH = 600;
     const stickyTop = 96;
     // Row below visible window -> scrolls down
@@ -139,6 +140,21 @@ describe("TOC bottom-of-page scroll-spy regression (Bug 1)", () => {
     expect(computeTocScrollTarget(200, clientH, stickyTop, 420, 456)).toBeNull();
     // Collapsed / zero-height container -> null
     expect(computeTocScrollTarget(0, 0, stickyTop, 400, 440)).toBeNull();
+    // At bottom of page -> flushes TOC all the way to maxScrollTop (0px gap)
+    expect(computeTocScrollTarget(486, clientH, stickyTop, 920, 956, 16, true, 622)).toBe(622);
+    expect(computeTocScrollTarget(614, clientH, stickyTop, 920, 956, 16, true, 622)).toBe(622);
+    expect(computeTocScrollTarget(622, clientH, stickyTop, 920, 956, 16, true, 622)).toBeNull();
+    // Short non-scrollable TOC at bottom -> no scroll
+    expect(computeTocScrollTarget(0, clientH, stickyTop, 200, 240, 16, true, 0)).toBeNull();
+  });
+
+  it("isAtPageBottom handles subpixel/zoom tolerance while guarding non-scrollable pages", () => {
+    expect(isAtPageBottom(7335, 7335)).toBe(true);
+    expect(isAtPageBottom(7335 - BOTTOM_EPSILON_PX, 7335)).toBe(true);
+    expect(isAtPageBottom(7335 - BOTTOM_EPSILON_PX - 1, 7335)).toBe(false);
+    expect(isAtPageBottom(0, 0)).toBe(false);
+    expect(isAtPageBottom(0, BOTTOM_EPSILON_PX)).toBe(false);
+    expect(isAtPageBottom(10, BOTTOM_EPSILON_PX)).toBe(false);
   });
 });
 
