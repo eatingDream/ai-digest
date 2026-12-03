@@ -25,7 +25,11 @@ export interface TocController {
   isSheetOpen(): boolean;
   closeSheet(restoreFocus?: boolean): void;
   resetActive(): void;
-  setActiveEntry(entry: SpyEntry | null, expandIfClosed?: boolean): void;
+  setActiveEntry(
+    entry: SpyEntry | null,
+    expandIfClosed?: boolean,
+    atBottom?: boolean
+  ): void;
   updateDockCountLabel(visibleCount: number): void;
   syncFromPref(): void;
 }
@@ -61,15 +65,38 @@ export function initReaderToc(opts: TocControllerOptions): TocController {
 
   let allExpanded = readExpandAllPref(true);
   let tocHovering = false;
+  let tocUserScrolled = false;
+  let pendingReveal: {
+    link: HTMLElement | null;
+    secBtn: HTMLElement | null;
+    atBottom: boolean;
+  } | null = null;
   let sheetOpen = false;
   let activeId = "";
   let activeSecId = "";
+  let wasAtBottom = false;
 
+  const markManualTocScroll = (): void => {
+    if (tocHovering) {
+      tocUserScrolled = true;
+      pendingReveal = null;
+    }
+  };
   tocEl?.addEventListener("mouseenter", () => {
     tocHovering = true;
+    tocUserScrolled = false;
   });
+  tocEl?.addEventListener("wheel", markManualTocScroll, { passive: true });
+  tocEl?.addEventListener("pointerdown", markManualTocScroll, { passive: true });
   tocEl?.addEventListener("mouseleave", () => {
     tocHovering = false;
+    if (!tocUserScrolled && pendingReveal) {
+      const rev = pendingReveal;
+      pendingReveal = null;
+      keepTocRowVisible(rev.link, rev.secBtn, rev.atBottom);
+    } else {
+      pendingReveal = null;
+    }
   });
 
   const syncExpandAllLabel = (): void => {
@@ -214,9 +241,14 @@ export function initReaderToc(opts: TocControllerOptions): TocController {
 
   const keepTocRowVisible = (
     link: HTMLElement | null,
-    secBtn: HTMLElement | null
+    secBtn: HTMLElement | null,
+    atBottom = false
   ): void => {
-    if (!tocEl || sheetOpen || tocHovering) return;
+    if (!tocEl || sheetOpen) return;
+    if (tocHovering) {
+      pendingReveal = { link, secBtn, atBottom };
+      return;
+    }
     if (window.innerWidth < 1024) return;
     const row = link && !link.closest("[inert]") ? link : secBtn;
     if (!row) return;
@@ -228,12 +260,16 @@ export function initReaderToc(opts: TocControllerOptions): TocController {
     const rowRect = row.getBoundingClientRect();
     const rowTop = rowRect.top - tocRect.top + tocEl.scrollTop;
     const rowBottom = rowTop + rowRect.height;
+    const maxScrollTop = Math.max(0, tocEl.scrollHeight - h);
     const nextTop = computeTocScrollTarget(
       tocEl.scrollTop,
       h,
       stickyTop,
       rowTop,
-      rowBottom
+      rowBottom,
+      16,
+      atBottom,
+      maxScrollTop
     );
     if (nextTop !== null) {
       tocEl.scrollTop = nextTop;
@@ -250,37 +286,47 @@ export function initReaderToc(opts: TocControllerOptions): TocController {
 
   const setActiveEntry = (
     entry: SpyEntry | null,
-    expandIfClosed = false
+    expandIfClosed = false,
+    atBottom = false
   ): void => {
     if (!entry) return;
-    if (entry.id === activeId && entry.secId === activeSecId) return;
-    activeId = entry.id;
-    const secChanged = entry.secId !== activeSecId;
-    activeSecId = entry.secId;
+    const sameEntry = entry.id === activeId && entry.secId === activeSecId;
+    const bottomEntered = atBottom && !wasAtBottom;
+    wasAtBottom = atBottom;
+    if (sameEntry && !bottomEntered) return;
 
-    if (!tocEl) return;
-    tocEl.querySelector<HTMLElement>("a.cur")?.classList.remove("cur");
+    if (!tocEl) {
+      activeId = entry.id;
+      activeSecId = entry.secId;
+      return;
+    }
+
     const nextLink = tocEl.querySelector<HTMLElement>(
       `a[href="#${CSS.escape(entry.id)}"]`
     );
-    if (nextLink) nextLink.classList.add("cur");
-
-    const grp = activeSecId
+    const grp = entry.secId
       ? tocEl.querySelector<HTMLElement>(
-          `.ts-group[data-sec="${CSS.escape(activeSecId)}"]`
+          `.ts-group[data-sec="${CSS.escape(entry.secId)}"]`
         )
       : null;
     const secBtn = grp?.querySelector<HTMLElement>(".ts-sec") ?? null;
 
-    if (secChanged) {
-      tocEl.querySelector<HTMLElement>(".ts-sec.cur")?.classList.remove("cur");
-      secBtn?.classList.add("cur");
+    if (!sameEntry) {
+      activeId = entry.id;
+      const secChanged = entry.secId !== activeSecId;
+      activeSecId = entry.secId;
+      tocEl.querySelector<HTMLElement>("a.cur")?.classList.remove("cur");
+      if (nextLink) nextLink.classList.add("cur");
+      if (secChanged) {
+        tocEl.querySelector<HTMLElement>(".ts-sec.cur")?.classList.remove("cur");
+        secBtn?.classList.add("cur");
+      }
+      if (expandIfClosed && grp && grp.dataset.open === "false") {
+        setGroupOpen(grp, true);
+        syncExpandAllLabel();
+      }
     }
-    if (expandIfClosed && grp && grp.dataset.open === "false") {
-      setGroupOpen(grp, true);
-      syncExpandAllLabel();
-    }
-    keepTocRowVisible(nextLink, secBtn);
+    keepTocRowVisible(nextLink, secBtn, atBottom);
   };
 
   return {
@@ -291,6 +337,8 @@ export function initReaderToc(opts: TocControllerOptions): TocController {
     resetActive() {
       activeId = "";
       activeSecId = "";
+      wasAtBottom = false;
+      pendingReveal = null;
     },
     setActiveEntry,
     updateDockCountLabel,
