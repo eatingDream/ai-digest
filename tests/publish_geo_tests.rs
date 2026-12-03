@@ -995,7 +995,11 @@ assert.equal((await req('/.well-known/search?q=model')).status, 503);
 indexAvailable = true;
 assert.equal((await req('/.well-known/search?q=model')).status, 200);
 assert.equal((await req('/.well-known/search', {method:'QUERY', body:'{"q":"model","limit":2}', headers:{'content-type':'application/json'}})).status,200);
-assert.equal((await req('/.well-known/search')).status, 400);
+const emptySearch = await req('/.well-known/search');
+assert.equal(emptySearch.status, 200);
+assert.equal(emptySearch.headers.get('x-robots-tag'), 'noindex, nofollow');
+assert.ok(Number(emptySearch.headers.get('x-markdown-tokens')) > 0);
+assert.equal((await req('/.well-known/search', {method:'QUERY', body:'', headers:{'content-type':'text/plain'}})).status, 400);
 assert.equal((await req('/.well-known/search', {method:'QUERY',body:'x'.repeat(4097),headers:{'content-type':'text/plain'}})).status, 413);
 const absent = await req('/missing');
 assert.equal(absent.status, 404);
@@ -2255,10 +2259,13 @@ fn seo_geo_comprehensive_hreflang_jsonld_feeds_api_catalog_and_security() {
         .iter()
         .find(|n| n["@type"] == "WebSite")
         .expect("WebSite");
-    assert_eq!(
-        website["potentialAction"]["target"]["urlTemplate"],
-        "https://ai.example.org/.well-known/search?q={search_term_string}"
+    assert!(
+        website.get("potentialAction").is_none(),
+        "deprecated SearchAction must not be emitted on WebSite JSON-LD"
     );
+    assert!(en_index_html.contains(
+        r#"<link rel="search" type="text/markdown" title="Search for Agents" href="https://ai.example.org/.well-known/search">"#
+    ));
     let alt_names = website["alternateName"]
         .as_array()
         .expect("WebSite.alternateName");
@@ -2267,9 +2274,9 @@ fn seo_geo_comprehensive_hreflang_jsonld_feeds_api_catalog_and_security() {
     assert!(alt_names.contains(&json!("AI 每日简报")));
     assert!(alt_names.contains(&json!("Daily AI Briefing")));
     let fallback_ld = geo::build_index_json_ld(&break_page, "https://ai.example.org", &[], false);
-    assert_eq!(
-        fallback_ld["@graph"][1]["potentialAction"]["target"]["urlTemplate"],
-        "https://ai.example.org/?q={search_term_string}"
+    assert!(
+        fallback_ld["@graph"][1].get("potentialAction").is_none(),
+        "deprecated SearchAction must not be emitted when search is disabled"
     );
     let org = igraph
         .iter()

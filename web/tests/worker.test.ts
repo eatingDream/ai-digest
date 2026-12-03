@@ -261,12 +261,47 @@ describe("built web/dist/worker.js runtime behavior", () => {
     expect(await queryPlain.text()).toContain("Fast Transformer Attention Kernel");
   });
 
-  it("enforces 400, 405, 413, and 503 search edge cases", async () => {
+  it("enforces 200 usage on empty GET/HEAD and 400, 405, 413, 503 + noindex on /.well-known/search", async () => {
     const emptyRes = await workerMod.default.fetch(
       new Request("https://digest.example.com/.well-known/search"),
       env
     );
-    expect(emptyRes.status).toBe(400);
+    expect(emptyRes.status).toBe(200);
+    expect(emptyRes.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
+    expect(emptyRes.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(Number(emptyRes.headers.get("x-markdown-tokens"))).toBeGreaterThan(0);
+    expect(await emptyRes.text()).toContain("# Search for Agents");
+
+    const emptyHead = await workerMod.default.fetch(
+      new Request("https://digest.example.com/.well-known/search", { method: "HEAD" }),
+      env
+    );
+    expect(emptyHead.status).toBe(200);
+    expect(emptyHead.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(Number(emptyHead.headers.get("x-markdown-tokens"))).toBeGreaterThan(0);
+    expect(await emptyHead.text()).toBe("");
+
+    const emptyQuery = await workerMod.default.fetch(
+      new Request("https://digest.example.com/.well-known/search", {
+        method: "QUERY",
+        headers: { "Content-Type": "text/plain" },
+        body: "   ",
+      }),
+      env
+    );
+    expect(emptyQuery.status).toBe(400);
+    expect(emptyQuery.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+
+    const badJsonQuery = await workerMod.default.fetch(
+      new Request("https://digest.example.com/.well-known/search", {
+        method: "QUERY",
+        headers: { "Content-Type": "application/json" },
+        body: "{bad-json",
+      }),
+      env
+    );
+    expect(badJsonQuery.status).toBe(400);
+    expect(badJsonQuery.headers.get("x-robots-tag")).toBe("noindex, nofollow");
 
     const badMethod = await workerMod.default.fetch(
       new Request("https://digest.example.com/.well-known/search", {
@@ -277,6 +312,7 @@ describe("built web/dist/worker.js runtime behavior", () => {
     );
     expect(badMethod.status).toBe(405);
     expect(badMethod.headers.get("allow")).toBe("GET, HEAD, QUERY");
+    expect(badMethod.headers.get("x-robots-tag")).toBe("noindex, nofollow");
 
     const tooLarge = await workerMod.default.fetch(
       new Request("https://digest.example.com/.well-known/search", {
@@ -287,6 +323,7 @@ describe("built web/dist/worker.js runtime behavior", () => {
       env
     );
     expect(tooLarge.status).toBe(413);
+    expect(tooLarge.headers.get("x-robots-tag")).toBe("noindex, nofollow");
 
     // Streaming 4097-byte body must abort early without pulling subsequent chunks
     let pulledThirdChunk = false;
@@ -418,6 +455,7 @@ describe("built web/dist/worker.js runtime behavior", () => {
       env
     );
     expect(search200.status).toBe(200);
+    expect(search200.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     expect(search200.headers.get("content-security-policy")).toBe("default-src 'none'");
     expect(search200.headers.get("x-frame-options")).toBe("DENY");
     expect(search200.headers.get("x-content-type-options")).toBe("nosniff");
