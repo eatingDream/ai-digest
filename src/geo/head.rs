@@ -162,18 +162,13 @@ pub fn build_index_json_ld(
     page: &GeoPage,
     origin: &str,
     entries: &[&GeoPage],
-    search: bool,
+    _search: bool,
 ) -> Value {
     let canonical = abs(origin, &page.canonical_path);
     let base = abs(origin, "/");
     let site_id = format!("{base}#website");
     let pub_id = format!("{base}#publisher");
     let description = archive_desc_for(page.lang, entries);
-    let search_template = if search {
-        abs(origin, "/.well-known/search?q={search_term_string}")
-    } else {
-        abs(origin, "/?q={search_term_string}")
-    };
     let site = json!({
         "@type": "WebSite",
         "@id": site_id,
@@ -183,15 +178,7 @@ pub fn build_index_json_ld(
         "description": archive_desc(page.lang),
         "inLanguage": ["zh-Hans", "en"],
         "publisher": {"@id": pub_id},
-        "sameAs": [HUB_URL, REPO_URL, AUTHOR_URL],
-        "potentialAction": {
-            "@type": "SearchAction",
-            "target": {
-                "@type": "EntryPoint",
-                "urlTemplate": search_template
-            },
-            "query-input": "required name=search_term_string"
-        }
+        "sameAs": [HUB_URL, REPO_URL, AUTHOR_URL]
     });
     let name = page
         .lang
@@ -291,10 +278,11 @@ pub fn build_geo_head_tags(
     )
     .unwrap();
     if search {
+        let search_href = esc(&abs(origin, "/.well-known/search"));
         let endpoint = esc(&abs(origin, "/.well-known/search?q={query}"));
         write!(
             tags,
-            r#"<link rel="search" type="text/markdown" title="Search for Agents" href="{endpoint}">
+            r#"<link rel="search" type="text/markdown" title="Search for Agents" href="{search_href}">
 <meta name="agent:instructions" content="{}">
 <meta name="agent:endpoint" content="{endpoint}">
 <meta name="agent:method" content="GET">

@@ -224,7 +224,10 @@ function makeSearchResponse(
   extra: Record<string, string>
 ): Response {
   const headers = new Headers();
-  applyBaseHeaders(headers, pathname, status, extra);
+  applyBaseHeaders(headers, pathname, status, {
+    "X-Robots-Tag": "noindex, nofollow",
+    ...extra,
+  });
   return new Response(body, { status, headers });
 }
 
@@ -306,11 +309,18 @@ async function handleSearch(
       "# Search for Agents\n\n" +
       "Provide a query via `GET /.well-known/search?q=<query>` or `QUERY /.well-known/search` " +
       'with `text/plain` or JSON `{"q": "..."}`.\n';
+    if (method === "QUERY") {
+      return makeSearchResponse(usage, 400, pathname, baseMdHeaders);
+    }
+    const byteLen = new TextEncoder().encode(usage).byteLength;
     return makeSearchResponse(
       method === "HEAD" ? null : usage,
-      400,
+      200,
       pathname,
-      baseMdHeaders
+      {
+        ...baseMdHeaders,
+        "x-markdown-tokens": String(Math.max(1, Math.floor(byteLen / 4))),
+      }
     );
   }
 
