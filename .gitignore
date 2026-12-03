@@ -34,6 +34,7 @@ site/sources/
 site/public/*/
 site/public/_redirects
 site/enc-cache.json
+site/.digest-state.json
 site/removed-paths.txt
 /dist/
 dist-*/

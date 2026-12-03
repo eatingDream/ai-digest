@@ -439,22 +439,39 @@ impl<'ast> Visit<'ast> for UseEdges {
     }
 }
 
+fn logical_module(module: &str) -> &str {
+    let mut parts = module.split("::");
+    match (parts.next(), parts.next()) {
+        (Some("fetch"), Some(sub @ ("sources" | "tools" | "pipeline"))) => match sub {
+            "sources" => "fetch::sources",
+            "tools" => "fetch::tools",
+            "pipeline" => "fetch::pipeline",
+            _ => unreachable!(),
+        },
+        (Some(top), _) => top,
+        (None, _) => module,
+    }
+}
+
 #[test]
 fn every_source_import_edge_is_strictly_lower_triangular() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut checked = 0;
+    let mut audited_files = 0;
     let mut modules = BTreeSet::new();
     let mut violations = Vec::new();
     for file in rust_files(&root) {
         let relative = file.strip_prefix(&root).unwrap();
-        let module = relative
+        let raw_module = relative
             .with_extension("")
             .to_string_lossy()
             .replace('/', "::");
-        let module = module.strip_suffix("::mod").unwrap_or(&module);
+        let raw_module = raw_module.strip_suffix("::mod").unwrap_or(&raw_module);
+        let module = logical_module(raw_module);
         let importer =
             layer(module).unwrap_or_else(|| panic!("assign a DAG layer to {}", relative.display()));
         modules.insert(module.to_owned());
+        audited_files += 1;
         let ast = syn::parse_file(&fs::read_to_string(&file).unwrap()).unwrap();
         let mut collector = UseEdges::default();
         collector.visit_file(&ast);
@@ -479,11 +496,17 @@ fn every_source_import_edge_is_strictly_lower_triangular() {
                 .unwrap_or_else(|| panic!("unknown DAG module {target} in {}", relative.display()));
             checked += 1;
             if importer <= imported {
-                violations.push(format!("{module} (L{importer}) → {target} (L{imported})"));
+                violations.push(format!(
+                    "{raw_module} ({module}, L{importer}) → {target} (L{imported})"
+                ));
             }
         }
     }
     assert_eq!(modules.len(), 19, "DAG must cover all source modules");
+    assert!(
+        audited_files >= 19,
+        "only {audited_files} files were audited"
+    );
     assert!(checked >= 40, "only {checked} imports were audited");
     assert!(
         violations.is_empty(),
@@ -491,7 +514,7 @@ fn every_source_import_edge_is_strictly_lower_triangular() {
         violations.join("\n")
     );
     println!(
-        "audited {checked} import targets across {} Rust modules",
+        "audited {checked} import targets across {audited_files} Rust files ({} logical modules)",
         modules.len()
     );
 }

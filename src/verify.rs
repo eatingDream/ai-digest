@@ -137,12 +137,39 @@ fn local_targets(paths: &DigestPaths) -> Result<Vec<Target>> {
 }
 
 pub fn verify_local(paths: &DigestPaths, encrypted: bool, password: Option<&str>) -> Result<usize> {
+    verify_local_subset_with_key(paths, encrypted, None, password, None)
+}
+
+/// Verifies local pages (optionally restricted to `subset` dirty paths plus `404.html`),
+/// reusing a key already derived via full 600,000-iteration PBKDF2 in the same command.
+/// Standalone `verify_local` always checks every page without skipping.
+pub(crate) fn verify_local_subset_with_key(
+    paths: &DigestPaths,
+    encrypted: bool,
+    prederived: Option<(&[u8], &[u8; KEY_LEN])>,
+    password: Option<&str>,
+    subset: Option<&BTreeSet<PathBuf>>,
+) -> Result<usize> {
     let targets = local_targets(paths)?;
     let mut check = Compare::new(encrypted, password);
+    if let Some((salt, key)) = prederived {
+        check.keys.insert(STANDARD.encode(salt), *key);
+    }
     for pair in &targets {
         let Published::File(published) = &pair.published else {
             unreachable!()
         };
+        if let Some(dirty) = subset {
+            let rel = published.strip_prefix(&paths.public)?;
+            if !pair.control && !dirty.contains(rel) {
+                ensure!(
+                    published.is_file() && pair.plaintext.is_file(),
+                    "cached verification target missing: {}",
+                    rel.display()
+                );
+                continue;
+            }
+        }
         let actual = fs::read(published)
             .with_context(|| format!("read published page {}", published.display()))?;
         check

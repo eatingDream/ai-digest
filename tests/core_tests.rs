@@ -1606,38 +1606,56 @@ fn architecture_layers_only_depend_on_lower_layers() {
     let single = Regex::new(r"crate::([a-z_][a-z0-9_]*)").unwrap();
     let grouped = Regex::new(r"(?s)\buse crate::\{(.*?)\n\};").unwrap();
     let branch = Regex::new(r"(?m)^    ([a-z_][a-z0-9_]*)[,:]").unwrap();
-    for (source, allowed) in [
-        (include_str!("../src/version.rs"), &[][..]),
-        (include_str!("../src/assets.rs"), &[][..]),
-        (include_str!("../src/i18n.rs"), &[][..]),
-        (include_str!("../src/math.rs"), &[][..]),
-        (include_str!("../src/net.rs"), &[][..]),
-        (include_str!("../src/model.rs"), &["i18n", "version"][..]),
-        (include_str!("../src/parser.rs"), &["i18n", "model"][..]),
-        (include_str!("../src/ledger.rs"), &["i18n", "model"][..]),
-        (
-            include_str!("../src/render.rs"),
-            &["assets", "i18n", "math", "model"][..],
-        ),
-        (
-            include_str!("../src/crypto.rs"),
-            &["assets", "i18n", "model"][..],
-        ),
-        (
-            include_str!("../src/geo.rs"),
-            &["assets", "i18n", "model", "parser"][..],
-        ),
+    let src_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let collect_rs = |rel: &str| -> Vec<PathBuf> {
+        let p = src_root.join(rel);
+        if p.is_file() {
+            return vec![p];
+        }
+        let mut out = Vec::new();
+        let mut stack = vec![p];
+        while let Some(dir) = stack.pop() {
+            for entry in fs::read_dir(&dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    stack.push(path);
+                } else if path.extension().is_some_and(|ext| ext == "rs") {
+                    out.push(path);
+                }
+            }
+        }
+        out.sort();
+        assert!(!out.is_empty(), "expected Rust sources under {rel}");
+        out
+    };
+    for (rel, allowed) in [
+        ("version.rs", &[][..]),
+        ("assets.rs", &[][..]),
+        ("i18n.rs", &[][..]),
+        ("math.rs", &[][..]),
+        ("net.rs", &[][..]),
+        ("model.rs", &["i18n", "version"][..]),
+        ("model", &["i18n", "version"][..]),
+        ("parser", &["i18n", "model"][..]),
+        ("ledger.rs", &["i18n", "model"][..]),
+        ("render", &["assets", "i18n", "math", "model"][..]),
+        ("crypto", &["assets", "i18n", "model"][..]),
+        ("geo", &["assets", "i18n", "model", "parser"][..]),
     ] {
-        let direct = single.captures_iter(source);
-        let grouped = grouped
-            .captures_iter(source)
-            .flat_map(|m| branch.captures_iter(m.get(1).unwrap().as_str()));
-        for imported in direct.chain(grouped) {
-            assert!(
-                allowed.contains(&&imported[1]),
-                "dependency {} violates the layer",
-                &imported[1]
-            );
+        for file in collect_rs(rel) {
+            let source = fs::read_to_string(&file).unwrap();
+            let direct = single.captures_iter(&source);
+            let grouped = grouped
+                .captures_iter(&source)
+                .flat_map(|m| branch.captures_iter(m.get(1).unwrap().as_str()));
+            for imported in direct.chain(grouped) {
+                assert!(
+                    allowed.contains(&&imported[1]),
+                    "dependency {} in {} violates the layer",
+                    &imported[1],
+                    file.display()
+                );
+            }
         }
     }
     assert!(assets::FAVICON_SVG.starts_with("<svg"));
