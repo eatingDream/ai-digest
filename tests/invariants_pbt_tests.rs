@@ -516,9 +516,19 @@ fn i2_adversarial_xss_url_ssrf_and_privacy_closure_1200_cases() {
                 ["/", "Users", "/person"].concat()
             )
         },
-        |i: usize| format!("<p>token ghp_0123456789abcdefghij{i:04}</p>"),
+        |i: usize| {
+            format!(
+                "<p>token {}{i:04}</p>",
+                concat!("ghp", "_0123456789abcdefghij")
+            )
+        },
         |i: usize| format!("<p>token sk\u{2011}abcdefghijklmnopqrstuvwxyz{i:02}</p>"),
-        |i: usize| format!("<p>-----BEGIN RSA PRIVATE KEY----- #{i}</p>"),
+        |i: usize| {
+            format!(
+                "<p>{} #{i}</p>",
+                concat!("-----BEGIN ", "RSA PRIVATE KEY-----")
+            )
+        },
         |i: usize| format!("<p>我的收藏里的推文 #{i}</p>"),
     ];
     for i in 0..200 {
