@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 The project uses [Semantic Versioning](https://semver.org/) and updates this file automatically via [Release Please](https://github.com/googleapis/release-please) from Conventional Commits.
 
+## [1.5.0](https://github.com/eatingDream/ai-digest/compare/v1.4.5...v1.5.0) (2026-12-03)
+
+
+### Features
+
+* **publish:** dependency-aware DigestIR incremental engine and reader UI fixes ([#90](https://github.com/eatingDream/ai-digest/issues/90)) ([c9e82b8](https://github.com/eatingDream/ai-digest/commit/c9e82b8200894e8c50e38f02ae7f7f970c94826e))
+
 ## [1.4.5](https://github.com/eatingDream/ai-digest/compare/v1.4.4...v1.4.5) (2026-12-02)
 
 
