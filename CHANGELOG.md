@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 The project uses [Semantic Versioning](https://semver.org/) and updates this file automatically via [Release Please](https://github.com/googleapis/release-please) from Conventional Commits.
 
+## [1.5.3](https://github.com/eatingDream/ai-digest/compare/v1.5.2...v1.5.3) (2026-12-04)
+
+
+### Documentation
+
+* prune restated repo map and pipeline boilerplate from AGENTS.md ([#97](https://github.com/eatingDream/ai-digest/issues/97)) ([173c5c8](https://github.com/eatingDream/ai-digest/commit/173c5c82d6d9e99ce9db15fcba3103be4ebe1f7f))
+
 ## [1.5.2](https://github.com/eatingDream/ai-digest/compare/v1.5.1...v1.5.2) (2026-12-03)
 
 
