@@ -96,35 +96,108 @@ async fn feed(ctx: &SourceContext, source: &SourceSpec, reddit: bool) -> Result<
     );
     static SUBMITTED: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"submitted by /u/\S+.*$").unwrap());
-    Ok(entries
-        .into_iter()
-        .filter_map(|entry| {
-            let date = entry.date.filter(|d| ctx.window.contains(*d))?;
-            let link = base.join(entry.link).ok()?;
-            if entry.link.is_empty()
-                || entry.title.is_empty()
-                || !matches!(link.scheme(), "http" | "https")
+    let timestamp = ctx.now.min(ctx.window.end.with_timezone(&Utc)).timestamp();
+    let rss_key = format!("rss:{}", source.id);
+    let (use_rss_rescue, prev_seen) = if !reddit && ctx.use_state {
+        let state = ctx.state.lock().unwrap();
+        let seen = match state.0.get(&rss_key) {
+            Some(Value::Object(map)) => map.clone(),
+            _ => Map::new(),
+        };
+        (!seen.is_empty(), seen)
+    } else {
+        (false, Map::new())
+    };
+    let rescue_floor = ctx.window.start - Delta::hours(48);
+    let mut all_urls = Vec::with_capacity(entries.len());
+    let mut out = Vec::new();
+    for entry in entries {
+        let Ok(link) = base.join(entry.link) else {
+            continue;
+        };
+        if entry.link.is_empty()
+            || entry.title.is_empty()
+            || !matches!(link.scheme(), "http" | "https")
+        {
+            continue;
+        }
+        let canonical = canon_url(link.as_str());
+        if !reddit && ctx.use_state {
+            all_urls.push(canonical.clone());
+        }
+        let mut late_rss = false;
+        let mut date_unknown = false;
+        let kept_date = match entry.date {
+            Some(d) if ctx.window.contains(d) => Some(d),
+            Some(d)
+                if use_rss_rescue
+                    && d >= rescue_floor
+                    && d < ctx.window.start
+                    && prev_seen
+                        .get(&canonical)
+                        .is_none_or(|v| v.as_i64().unwrap_or(0) > ctx.window.start.timestamp()) =>
             {
-                return None;
+                late_rss = true;
+                Some(d)
             }
-            let mut summary = clean_text(entry.summary, ctx.summary_chars);
-            if reddit {
-                summary = SUBMITTED.replace(&summary, "").trim().into();
+            None if use_rss_rescue
+                && prev_seen
+                    .get(&canonical)
+                    .is_none_or(|v| v.as_i64().unwrap_or(0) > ctx.window.start.timestamp()) =>
+            {
+                late_rss = true;
+                date_unknown = true;
+                None
             }
-            let mut c = candidate(
-                ctx,
-                source,
-                clean_text(entry.title, 300),
-                link.as_str(),
-                Some(date),
-                summary,
+            _ => continue,
+        };
+        let mut summary = clean_text(entry.summary, ctx.summary_chars);
+        if reddit {
+            summary = SUBMITTED.replace(&summary, "").trim().into();
+        }
+        let mut c = candidate(
+            ctx,
+            source,
+            clean_text(entry.title, 300),
+            link.as_str(),
+            kept_date,
+            summary,
+        );
+        if !reddit {
+            c.authors = entry.authors.into_iter().take(6).collect();
+        }
+        if late_rss {
+            extra(
+                &mut c,
+                if date_unknown {
+                    json!({"late_rss": true, "date_unknown": true})
+                } else {
+                    json!({"late_rss": true})
+                },
             );
-            if !reddit {
-                c.authors = entry.authors.into_iter().take(6).collect();
-            }
-            Some(c)
-        })
-        .collect())
+        }
+        out.push(c);
+    }
+    if !reddit && ctx.use_state && !all_urls.is_empty() {
+        let mut state = ctx.state.lock().unwrap();
+        let entry = state.0.entry(rss_key).or_insert(Value::Null);
+        let mut seen = match entry.take() {
+            Value::Object(map) => map,
+            _ => Map::new(),
+        };
+        let first = seen.is_empty();
+        for u in all_urls {
+            seen.entry(u)
+                .or_insert(json!(if first { 0 } else { timestamp }));
+        }
+        if seen.len() > 1000 {
+            let mut rows: Vec<_> = seen.into_iter().collect();
+            rows.sort_by_key(|(_, v)| v.as_i64().unwrap_or(0));
+            seen = rows.into_iter().rev().take(1000).rev().collect();
+        }
+        *entry = Value::Object(seen);
+    }
+    Ok(out)
 }
 
 #[derive(Default)]
@@ -593,9 +666,20 @@ async fn hf_models(ctx: &SourceContext, src: &SourceSpec, org_mode: bool) -> Res
 }
 
 async fn github_trending(ctx: &SourceContext, src: &SourceSpec) -> Result<Vec<Cand>> {
+    let fetched = stream::iter(src.urls.iter())
+        .map(|url| async move {
+            let res = match Url::parse(url) {
+                Ok(parsed) => ctx.html(&parsed, src.user_agent.as_deref()).await,
+                Err(err) => Err(err.into()),
+            };
+            (url.as_str(), res)
+        })
+        .buffered(4)
+        .collect::<Vec<_>>()
+        .await;
     let mut out = Vec::new();
-    for url in &src.urls {
-        let doc = match ctx.html(&Url::parse(url)?, src.user_agent.as_deref()).await {
+    for (url, doc) in fetched {
+        let doc = match doc {
             Ok(doc) => doc,
             Err(e) => {
                 ctx.note(format!("gh_trending {url}: {e}"));
@@ -642,7 +726,7 @@ async fn github_trending(ctx: &SourceContext, src: &SourceSpec) -> Result<Vec<Ca
             );
             extra(
                 &mut c,
-                json!({"language": language, "trending_list": url.split_once("github.com/").map_or(url.as_str(), |(_, p)| p), "discovery_only": true}),
+                json!({"language": language, "trending_list": url.split_once("github.com/").map_or(url, |(_, p)| p), "discovery_only": true}),
             );
             out.push(c);
         }
@@ -655,11 +739,11 @@ async fn github_releases(ctx: &SourceContext, src: &SourceSpec) -> Result<Vec<Ca
         .map(|repo| async move {
             (
                 repo.clone(),
-                ctx.gh_api(&format!("repos/{repo}/releases"), &[("per_page", "30")])
+                ctx.gh_api(&format!("repos/{repo}/releases"), &[("per_page", "10")])
                     .await,
             )
         })
-        .buffered(8)
+        .buffered(16)
         .collect::<Vec<_>>()
         .await;
     let ok = partition_batch(ctx, "gh_releases", 10, true, results)?;

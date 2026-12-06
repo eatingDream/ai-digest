@@ -709,6 +709,7 @@ async fn run_site(
     let origin = geo::site_origin(&cfg.domain);
     let symmetric;
     let mut indexnow_urls = Vec::new();
+    let mut changed_paths = BTreeSet::new();
     let mut rotation_rollback = None;
     if args.deploy_only {
         if !args.no_verify {
@@ -768,6 +769,7 @@ async fn run_site(
             stage.install(cfg.encrypt)?;
         }
         changes.commit();
+        changed_paths.extend(changed.iter().cloned());
         let changed = changed
             .iter()
             .map(|p| p.display().to_string())
@@ -831,7 +833,7 @@ async fn run_site(
         let via = deployment["via"].as_str().unwrap_or("Pages");
         log.line(format!("deployed via {via}"))?;
         let live_count = if !args.no_verify {
-            match verify_live(&ctx, &deployment, password, log).await {
+            match verify_live(&ctx, &deployment, password, &changed_paths, log).await {
                 Ok(count) => Some(count),
                 Err(error) => {
                     if let Some(rollback) = rotation_rollback.take() {

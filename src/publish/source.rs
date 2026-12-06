@@ -194,6 +194,7 @@ fn validate_external_url(
 
 pub(super) fn sanitize_and_validate_digest(
     digest: &mut Digest,
+    lang: Lang,
     runs_dir: Option<&Path>,
     issue_label: Option<&str>,
     strict_urls: bool,
@@ -205,12 +206,25 @@ pub(super) fn sanitize_and_validate_digest(
             let SectionEntry::Item(item) = entry else {
                 continue;
             };
-            let fw = full_width_len(&item.title);
-            if fw > 30.0 {
-                eprintln!(
-                    "warn: item #{} title exceeds 30 full-width chars ({fw:.1} FW): {}",
-                    item.number, item.title
-                );
+            match lang {
+                Lang::ZhCn => {
+                    let fw = full_width_len(&item.title);
+                    if fw > 30.0 {
+                        eprintln!(
+                            "warn: item #{} title exceeds 30 full-width chars ({fw:.1} FW): {}",
+                            item.number, item.title
+                        );
+                    }
+                }
+                Lang::En => {
+                    let words = item.title.split_whitespace().count();
+                    if words > 16 {
+                        eprintln!(
+                            "warn: item #{} title exceeds 16 words ({words} words): {}",
+                            item.number, item.title
+                        );
+                    }
+                }
             }
             for link in &mut item.links {
                 if let Some(cleaned) =
@@ -281,7 +295,7 @@ pub(super) fn read_md(path: &Path, lang: Lang, year: i32) -> Result<Digest> {
         fs::read_to_string(path).with_context(|| format!("read markdown {}", path.display()))?;
     let mut digest = parse_digest_md(&input, lang, Some(year))
         .with_context(|| format!("parse markdown {}", path.display()))?;
-    let _ = sanitize_and_validate_digest(&mut digest, None, None, false)?;
+    let _ = sanitize_and_validate_digest(&mut digest, lang, None, None, false)?;
     Ok(digest)
 }
 
@@ -298,7 +312,7 @@ pub(super) async fn render_issue_inputs(
     let mut primary = parse_digest_md(&input, lang, Some(issue.start.year()))
         .with_context(|| format!("parse markdown {}", md.display()))?;
     let mut urls =
-        sanitize_and_validate_digest(&mut primary, Some(runs_dir), Some(&issue.label), true)?;
+        sanitize_and_validate_digest(&mut primary, lang, Some(runs_dir), Some(&issue.label), true)?;
     let mut en = english
         .map(|path| -> Result<Digest> {
             let text = fs::read_to_string(path)
@@ -307,6 +321,7 @@ pub(super) async fn render_issue_inputs(
                 .with_context(|| format!("parse markdown {}", path.display()))?;
             urls.extend(sanitize_and_validate_digest(
                 &mut doc,
+                Lang::En,
                 Some(runs_dir),
                 Some(&issue.label),
                 true,

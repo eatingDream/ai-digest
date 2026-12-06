@@ -124,12 +124,17 @@ fn listing_papers(doc: &Document, new_day: Option<NaiveDate>) -> Vec<(String, Pa
                                 .collect()
                         })
                         .unwrap_or_default();
+                    let abstract_text = doc
+                        .descendants(id)
+                        .find(|(_, e)| e.tag == "p" && e.has_class("mathjax"))
+                        .map(|(f_id, _)| clean_text(doc.text(f_id).trim(), 0))
+                        .unwrap_or_default();
                     rows.push((
                         aid,
                         Paper {
                             title: clean_field("list-title", "Title:"),
                             subjects: clean_field("list-subjects", "Subjects:"),
-                            abstract_text: clean_field("mathjax", ""),
+                            abstract_text,
                             authors,
                             listing: day,
                             ..Paper::default()
