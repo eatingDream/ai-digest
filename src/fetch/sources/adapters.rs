@@ -186,14 +186,30 @@ async fn feed(ctx: &SourceContext, source: &SourceSpec, reddit: bool) -> Result<
             _ => Map::new(),
         };
         let first = seen.is_empty();
-        for u in all_urls {
-            seen.entry(u)
+        let current: HashSet<String> = all_urls.into_iter().collect();
+        for u in &current {
+            seen.entry(u.clone())
                 .or_insert(json!(if first { 0 } else { timestamp }));
         }
-        if seen.len() > 1000 {
-            let mut rows: Vec<_> = seen.into_iter().collect();
-            rows.sort_by_key(|(_, v)| v.as_i64().unwrap_or(0));
-            seen = rows.into_iter().rev().take(1000).rev().collect();
+        const MAX_RSS_SEEN: usize = 1000;
+        if seen.len() > MAX_RSS_SEEN {
+            let mut kept = Map::new();
+            let mut departed = Vec::new();
+            for (k, v) in seen {
+                if current.contains(&k) {
+                    kept.insert(k, v);
+                } else {
+                    departed.push((k, v));
+                }
+            }
+            let remaining = MAX_RSS_SEEN.saturating_sub(kept.len());
+            if remaining > 0 && !departed.is_empty() {
+                departed.sort_by_key(|(_, v)| v.as_i64().unwrap_or(0));
+                for (k, v) in departed.into_iter().rev().take(remaining) {
+                    kept.insert(k, v);
+                }
+            }
+            seen = kept;
         }
         *entry = Value::Object(seen);
     }
@@ -735,13 +751,42 @@ async fn github_trending(ctx: &SourceContext, src: &SourceSpec) -> Result<Vec<Ca
 }
 
 async fn github_releases(ctx: &SourceContext, src: &SourceSpec) -> Result<Vec<Cand>> {
+    const PER_PAGE: usize = 20;
+    const MAX_PAGES: usize = 3;
     let results = stream::iter(src.repos.iter())
         .map(|repo| async move {
-            (
-                repo.clone(),
-                ctx.gh_api(&format!("repos/{repo}/releases"), &[("per_page", "10")])
-                    .await,
-            )
+            let mut collected: Vec<Value> = Vec::new();
+            for page in 1..=MAX_PAGES {
+                let page_str = page.to_string();
+                let per_page_str = PER_PAGE.to_string();
+                let resp = match ctx
+                    .gh_api(
+                        &format!("repos/{repo}/releases"),
+                        &[("per_page", &per_page_str), ("page", &page_str)],
+                    )
+                    .await
+                {
+                    Ok(v) => v,
+                    Err(e) if page == 1 => return (repo.clone(), Err(e)),
+                    Err(_) => break,
+                };
+                let items = array(&resp);
+                let mut passed_window = false;
+                for release in items {
+                    let dt = parse_dt(first_value(
+                        str_field(release, "published_at"),
+                        str_field(release, "created_at"),
+                    ));
+                    if dt.is_some_and(|d| d < ctx.window.start) {
+                        passed_window = true;
+                    }
+                    collected.push(release.clone());
+                }
+                if items.len() < PER_PAGE || passed_window {
+                    break;
+                }
+            }
+            (repo.clone(), Ok(Value::Array(collected)))
         })
         .buffered(16)
         .collect::<Vec<_>>()

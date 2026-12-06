@@ -14,7 +14,7 @@ use url::Url;
 
 use crate::{
     assets, crypto,
-    i18n::Lang,
+    i18n::{self, Lang},
     model::{
         atomic_write_text, canon_url, files_under, full_width_len, is_wrapper_or_shortener_url,
         parallel_try_map, safe_external_url, sha256_hex, strip_tracking_params, CachedSourceIr,
@@ -210,19 +210,21 @@ pub(super) fn sanitize_and_validate_digest(
                 Lang::ZhCn => {
                     let fw = full_width_len(&item.title);
                     if fw > 30.0 {
-                        eprintln!(
-                            "warn: item #{} title exceeds 30 full-width chars ({fw:.1} FW): {}",
-                            item.number, item.title
-                        );
+                        let msg = i18n::t(lang, "warn_title_fw")
+                            .replace("{n}", &item.number)
+                            .replace("{count}", &format!("{fw:.1}"))
+                            .replace("{title}", &item.title);
+                        eprintln!("{msg}");
                     }
                 }
                 Lang::En => {
                     let words = item.title.split_whitespace().count();
                     if words > 16 {
-                        eprintln!(
-                            "warn: item #{} title exceeds 16 words ({words} words): {}",
-                            item.number, item.title
-                        );
+                        let msg = i18n::t(lang, "warn_title_words")
+                            .replace("{n}", &item.number)
+                            .replace("{count}", &words.to_string())
+                            .replace("{title}", &item.title);
+                        eprintln!("{msg}");
                     }
                 }
             }

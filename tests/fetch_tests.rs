@@ -579,7 +579,7 @@ async fn feed_html_arxiv_and_hf_daily_keep_window_and_state() {
         .expect(1)
         .mount(&server)
         .await;
-    let newest = r#"<h3>New listings for Thursday, 15 January 2026</h3><dl id="articles"><h3>New submissions</h3><dt><a href="/abs/2601.01234">id</a></dt><dd><p class="mathjax">Synthetic abstract.</p></dd></dl>"#;
+    let newest = r#"<h3>New listings for Thursday, 15 January 2026</h3><dl id="articles"><h3>New submissions</h3><dt><a href="/abs/2601.01234">id</a></dt><dd><p class="mathjax">Synthetic abstract ($x&lt;y$ is smaller).</p></dd></dl>"#;
     Mock::given(path("/list/cs.LG/new"))
         .respond_with(ResponseTemplate::new(200).set_body_string(newest))
         .expect(1)
@@ -657,7 +657,7 @@ url = "https://huggingface.co/api/daily_papers"
     assert_eq!(links[0].extra["baseline_run"], true);
     let arxiv = arxiv.unwrap();
     assert_eq!(arxiv[0].title, "Example paper");
-    assert_eq!(arxiv[0].summary, "Synthetic abstract.");
+    assert_eq!(arxiv[0].summary, "Synthetic abstract ($x<y$ is smaller).");
     assert_eq!(arxiv[0].extra["listing"], "2026-01-15");
     let hf = hf.unwrap();
     assert_eq!(hf[0].extra["org"], "Example Lab");

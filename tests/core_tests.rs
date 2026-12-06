@@ -142,7 +142,7 @@ fn translation_keys_and_placeholders_match() {
         (
             i18n::all_string_keys().collect::<Vec<_>>(),
             i18n::string as fn(Lang, &str) -> Option<&'static str>,
-            111,
+            113,
         ),
         (
             i18n::all_fetch_keys().collect::<Vec<_>>(),
@@ -2052,6 +2052,7 @@ fn qa_round1_regressions_hyphens_empty_sections_and_flow_drawer() {
         ["sk", "-proj-", "AbCdEf1234567890_xyz-987654"].concat(),
         ["sk", "-ant-", "api03-AbCdEf1234567890_xyz"].concat(),
         ["sk", "-or-", "v1-1234567890abcdef1234567890"].concat(),
+        ["sk-", "AbCdEf123456_7890xyz9876"].concat(),
     ] {
         let key_md = leak_md.replace(&fake_token, &real_key);
         let key_digest = parser::parse_digest_md(&key_md, Lang::ZhCn, Some(2026)).unwrap();

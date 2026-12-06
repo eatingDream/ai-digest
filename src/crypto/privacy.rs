@@ -43,7 +43,7 @@ pub const PRIVACY_PATTERNS: &[(&str, &str)] = &[
         "local-path",
     ),
     (
-        r"\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z_-]{35}|AKIA[0-9A-Z]{16}|sk-(?:(?:proj|ant|live|test|svcacct|admin|org|none|or)-[A-Za-z0-9_-]{20,}|[A-Za-z0-9]{20,}))\b",
+        r"\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z_-]{35}|AKIA[0-9A-Z]{16}|sk-(?:(?:proj|ant|live|test|svcacct|admin|org|none|or)-[A-Za-z0-9_-]{20,}|[A-Za-z0-9_]{20,}))\b",
         "token-secret",
     ),
     (r"-----BEGIN [A-Z ]*PRIVATE KEY-----", "private-key"),

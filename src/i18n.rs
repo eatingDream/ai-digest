@@ -169,6 +169,16 @@ pub const STRINGS: &[(&str, &str, &str)] = &[
         "Demo site · password: {pw}",
         "演示站 · 密码：{pw}",
     ),
+    (
+        "warn_title_fw",
+        "warn: item #{n} title exceeds 30 full-width chars ({count} FW): {title}",
+        "警告：条目 #{n} 标题超过 30 全角字（{count} FW）：{title}",
+    ),
+    (
+        "warn_title_words",
+        "warn: item #{n} title exceeds 16 words ({count} words): {title}",
+        "警告：条目 #{n} 英文标题超过 16 词（{count} 词）：{title}",
+    ),
 ];
 
 pub const FETCH: &[(&str, &str, &str)] = &[

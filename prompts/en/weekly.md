@@ -96,7 +96,7 @@ Inside the papers section you may use level-4 headings such as `#### Training` f
 Each item has the same format as the daily (numbers run through the whole issue, separated by `---`; prefer a crisp 2-layer structure over repetitive 3-paragraph bloat):
 
 ```
-### N. Concise focused title (hard cap ≤ 30 full-width chars; ASCII = 0.5)
+### N. Concise focused title (hard cap ≤ 16 words)
 `Organisation or author · M/D · Tag1 / Tag2`
 
 **In brief:** …

@@ -348,7 +348,7 @@ pub fn read_password(file: Option<&Path>) -> Result<String> {
     }
 }
 
-const LIVE_VERIFY_CONCURRENCY: usize = 12;
+const LIVE_VERIFY_CONCURRENCY: usize = 8;
 
 async fn verify_targets(
     pairs: Vec<Target>,
@@ -357,26 +357,29 @@ async fn verify_targets(
     verbose: bool,
     client: &SafeHttpClient,
 ) -> Result<usize> {
-    let mut check = Compare::new(encrypted, password);
+    let check = std::sync::Mutex::new(Compare::new(encrypted, password));
     let mut failed = 0;
     let total = pairs.len();
-    let mut fetched = stream::iter(&pairs)
-        .map(|pair| async move {
-            let body: Result<Vec<u8>> = async {
-                match &pair.published {
-                    Published::File(path) => Ok(fs::read(path)?),
-                    Published::Url(url) => {
-                        let resp = client.fetch_exact_200_no_redirect(url).await?;
-                        Ok(read_bytes_limited(resp, MAX_DECOMPRESSED_BYTES).await?)
-                    }
+    let mut results = stream::iter(&pairs)
+        .map(|pair| {
+            let check = &check;
+            async move {
+                let outcome: Result<usize> = async {
+                    let bytes = match &pair.published {
+                        Published::File(path) => fs::read(path)?,
+                        Published::Url(url) => {
+                            let resp = client.fetch_exact_200_no_redirect(url).await?;
+                            read_bytes_limited(resp, MAX_DECOMPRESSED_BYTES).await?
+                        }
+                    };
+                    check.lock().unwrap().page(pair, &bytes)
                 }
+                .await;
+                (pair, outcome)
             }
-            .await;
-            (pair, body)
         })
         .buffered(LIVE_VERIFY_CONCURRENCY);
-    while let Some((pair, body)) = fetched.next().await {
-        let result = body.and_then(|bytes| check.page(pair, &bytes));
+    while let Some((pair, result)) = results.next().await {
         match result {
             Ok(size) if verbose => println!("OK  {}  ({size} bytes, exact match)", pair.published),
             Ok(_) => {}
