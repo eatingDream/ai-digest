@@ -545,7 +545,7 @@ kind = "essay"
 id = "lmarena_blog"
 name = "LMArena blog"
 type = "html_links"
-url = "https://blog.lmarena.ai/"
+url = "https://arena.ai/blog"
 pattern = '^/blog/[a-z0-9-]+/?$'
 channel = "research_blog"
 kind = "essay"
@@ -607,8 +607,8 @@ kind = "lab_post"
 id = "worldlabs"
 name = "World Labs blog"
 type = "html_links"
-url = "https://www.worldlabs.ai/blog"
-pattern = '^/blog/[a-z0-9-]+/?$'
+url = "https://worldlabs.ai/blog"
+pattern = '^/blog/[A-Za-z0-9-]+(?:\.[0-9]+[A-Za-z0-9-]*)*/?$'
 channel = "lab"
 kind = "lab_post"
 
@@ -616,7 +616,7 @@ kind = "lab_post"
 id = "black_forest_labs"
 name = "Black Forest Labs"
 type = "html_links"
-url = "https://bfl.ai/announcements"
+url = "https://bfl.ai/blog"
 pattern = '^/(?:announcements|blog)/[a-z0-9-]+/?$'
 channel = "lab"
 kind = "lab_post"
@@ -625,8 +625,8 @@ kind = "lab_post"
 id = "runway_research"
 name = "Runway Research"
 type = "html_links"
-url = "https://runwayml.com/research"
-pattern = '^(?:https://runway(?:ml)?\.com)?/research/[a-z0-9-]+/?$'
+url = "https://runway.com/research"
+pattern = '^(?:https://runway(?:ml)?\.com)?/research/[A-Za-z0-9-]+(?:\.[0-9]+[A-Za-z0-9-]*)*/?$'
 exclude = '^/research/publications/?$'
 channel = "lab"
 kind = "lab_post"
@@ -644,8 +644,8 @@ kind = "lab_post"
 id = "cartesia"
 name = "Cartesia blog"
 type = "html_links"
-url = "https://cartesia.ai/blog"
-pattern = '^/blog/[a-z0-9-]+/?$'
+url = "https://www.cartesia.ai/blog"
+pattern = '^/blog/[A-Za-z0-9-]+(?:\.[0-9]+[A-Za-z0-9-]*)*/?$'
 channel = "lab"
 kind = "lab_post"
 
@@ -793,8 +793,8 @@ kind = "lab_post"
 id = "openhands_blog"
 name = "OpenHands blog"
 type = "html_links"
-url = "https://openhands.dev/blog"
-pattern = '^/blog/[a-z0-9-]+/?$'
+url = "https://www.openhands.dev/blog"
+pattern = '^/blog/[A-Za-z0-9-]+(?:\.[0-9]+[A-Za-z0-9-]*)*/?$'
 channel = "tooling"
 kind = "lab_post"
 
@@ -1619,7 +1619,7 @@ id = "cerebras"
 name = "Cerebras blog"
 type = "html_links"
 url = "https://www.cerebras.ai/blog"
-pattern = '^/blog/[a-z0-9-]+/?$'
+pattern = '^/blog/[A-Za-z0-9-]+(?:\.[0-9]+[A-Za-z0-9-]*)*/?$'
 channel = "chips_infra"
 kind = "lab_post"
 
@@ -1628,7 +1628,7 @@ id = "fireworks"
 name = "Fireworks AI blog"
 type = "html_links"
 url = "https://fireworks.ai/blog"
-pattern = '^/blog/[a-z0-9-]+/?$'
+pattern = '^/(?:blog|research)/[A-Za-z0-9-]+(?:\.[0-9]+[A-Za-z0-9-]*)*/?$'
 channel = "chips_infra"
 kind = "lab_post"
 
@@ -1855,7 +1855,7 @@ kind = "discussion"
 # Olshansk feed_xainews.xml → 停在 2026-09（改用 x.ai/news html_links）；feed_meta_ai.xml 停在 2026-07
 # Olshansk feed_thinkingmachines.xml / feed_claude_code_changelog.xml → 404；feed_cursor.xml / feed_ollama.xml → 改官网直连
 # pytorch.org/feed.xml OK 但与 /blog/feed/ 重复；blog.vllm.ai/feed* → 404（改 vllm.ai/blog/rss.xml）
-# lmsys.org/rss.xml、/blog/rss.xml → 404，/blog 为 JS 渲染（LMArena 已改用 blog.lmarena.ai html_links）
+# lmsys.org/rss.xml、/blog/rss.xml → 404，/blog 为 JS 渲染（LMArena 已改用 arena.ai/blog html_links）
 # thinkingmachines.ai/blog/index.xml → 404（改 html_links）
 # alignment.anthropic.com/feed.xml、alignment.openai.com/feed.xml → 404（改 html_links）
 # www.anthropic.com/rss.xml → 404（用 Olshansk 镜像 + 官网 html_links）
