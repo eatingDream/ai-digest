@@ -485,6 +485,30 @@ fn csp_and_geo_artifacts_and_same_directory_public_to_encrypted_transition() {
     assert!(headers
         .contains("/assets/*\n  ! Vary\n  Cache-Control: public, max-age=31536000, immutable"));
     assert!(headers.contains("/og-card.png\n  ! Vary\n"));
+    for static_route in [
+        "/robots.txt",
+        "/sitemap.xml",
+        "/feed.xml",
+        "/zh/feed.xml",
+        "/en/feed.xml",
+        "/rss.xml",
+        "/zh/rss.xml",
+        "/en/rss.xml",
+        "/feed.json",
+        "/zh/feed.json",
+        "/en/feed.json",
+        "/llms.txt",
+        "/llms-full.txt",
+        "/search-index.json",
+        "/.well-known/api-catalog",
+        "/.well-known/agent-skills/index.json",
+        "/.well-known/agent-skills/ai-digest-reader/SKILL.md",
+    ] {
+        assert!(
+            headers.contains(&format!("{static_route}\n  ! Vary\n")),
+            "missing ! Vary for {static_route}"
+        );
+    }
     assert!(headers.contains("s-maxage=600, stale-while-revalidate=86400"));
     let (global, cache) = geo::parse_headers(&headers);
     assert!(global.get("Link").unwrap().contains("/.well-known/search"));
@@ -2574,7 +2598,7 @@ async fn indexnow_key_emission_push_payload_downtime_tolerance_and_private_purge
     let public = root.join("site/public");
     assert_eq!(get(&public, &format!("{first_id}.txt")), first_id);
     assert!(get(&public, "_headers").contains(&format!(
-        "/{first_id}.txt\n  Content-Type: text/plain; charset=utf-8"
+        "/{first_id}.txt\n  ! Vary\n  Content-Type: text/plain; charset=utf-8"
     )));
     let routes: Value = serde_json::from_str(&get(&public, "_routes.json")).unwrap();
     assert!(routes["exclude"]
