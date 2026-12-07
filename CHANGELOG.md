@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 The project uses [Semantic Versioning](https://semver.org/) and updates this file automatically via [Release Please](https://github.com/googleapis/release-please) from Conventional Commits.
 
+## [1.6.1](https://github.com/eatingDream/ai-digest/compare/v1.6.0...v1.6.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **web:** flush TOC to top and sync scroll-spy on scroll-to-top ([#103](https://github.com/eatingDream/ai-digest/issues/103)) ([d4226be](https://github.com/eatingDream/ai-digest/commit/d4226bebab1bcd4d008543ce617dc434f0dc2342))
+
 ## [1.6.0](https://github.com/eatingDream/ai-digest/compare/v1.5.4...v1.6.0) (2026-12-07)
 
 
