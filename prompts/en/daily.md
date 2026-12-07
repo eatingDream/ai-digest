@@ -125,7 +125,7 @@ Then the body. Sections go **in this order**; omit a whole section that has no c
 Format of each item (numbers run through the whole issue; separate items with `---`; prefer a crisp 2-layer structure over repetitive 3-paragraph bloat):
 
 ```
-### N. Concise focused title (hard cap ≤ 30 full-width chars; ASCII = 0.5)
+### N. Concise focused title (hard cap ≤ 16 words)
 `Organisation or author · M/D · Tag1 / Tag2`
 
 **In brief:** 1–2 concise sentences covering the core fact and development (do not repeat the title).

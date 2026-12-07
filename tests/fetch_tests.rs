@@ -76,7 +76,7 @@ fn fetch(root: &Path, args: &[&str]) -> std::process::Output {
 fn registry_schema_includes_all_sources_types_channels_and_kinds() {
     let (settings, entries) = parse_registry(include_str!("../fetch/sources.toml")).unwrap();
     assert_eq!(entries.len(), 155);
-    assert_eq!(entries.iter().filter(|s| s.enabled).count(), 153);
+    assert_eq!(entries.iter().filter(|s| s.enabled).count(), 152);
     assert_eq!(
         (settings.timeout, settings.workers, settings.summary_chars),
         (20, 24, 700)
@@ -573,13 +573,13 @@ async fn feed_html_arxiv_and_hf_daily_keep_window_and_state() {
         .expect(1)
         .mount(&server)
         .await;
-    let listing = r#"<h3>Thu, 15 Jan 2026</h3><dl id="articles"><dt><a href="/abs/2601.01234">arXiv:2601.01234</a></dt><dd><div class="list-title">Title: Example paper</div><div class="list-authors"><a>Example Author</a></div><div class="list-subjects">Subjects: Machine Learning</div></dd></dl>"#;
+    let listing = r#"<h3>Thu, 15 Jan 2026</h3><dl id="articles"><dt><a href="/abs/2601.01234">arXiv:2601.01234</a></dt><dd><div class="list-title mathjax">Title: Example paper</div><div class="list-authors"><a>Example Author</a></div><div class="list-comments mathjax">Comments: 12 pages</div><div class="list-subjects">Subjects: Machine Learning</div></dd></dl>"#;
     Mock::given(path("/list/cs.LG/pastweek"))
         .respond_with(ResponseTemplate::new(200).set_body_string(listing))
         .expect(1)
         .mount(&server)
         .await;
-    let newest = r#"<h3>New listings for Thursday, 15 January 2026</h3><dl id="articles"><h3>New submissions</h3><dt><a href="/abs/2601.01234">id</a></dt><dd><p class="mathjax">Synthetic abstract.</p></dd></dl>"#;
+    let newest = r#"<h3>New listings for Thursday, 15 January 2026</h3><dl id="articles"><h3>New submissions</h3><dt><a href="/abs/2601.01234">id</a></dt><dd><p class="mathjax">Synthetic abstract ($x&lt;y$ is smaller).</p></dd></dl>"#;
     Mock::given(path("/list/cs.LG/new"))
         .respond_with(ResponseTemplate::new(200).set_body_string(newest))
         .expect(1)
@@ -657,7 +657,7 @@ url = "https://huggingface.co/api/daily_papers"
     assert_eq!(links[0].extra["baseline_run"], true);
     let arxiv = arxiv.unwrap();
     assert_eq!(arxiv[0].title, "Example paper");
-    assert_eq!(arxiv[0].summary, "Synthetic abstract.");
+    assert_eq!(arxiv[0].summary, "Synthetic abstract ($x<y$ is smaller).");
     assert_eq!(arxiv[0].extra["listing"], "2026-01-15");
     let hf = hf.unwrap();
     assert_eq!(hf[0].extra["org"], "Example Lab");
@@ -1049,4 +1049,117 @@ url = "https://huggingface.co/api/daily_papers"
         assert_eq!(cands.len(), 1);
         assert_eq!(cands[0].summary, "Official author abstract");
     });
+}
+
+#[tokio::test]
+async fn rss_state_rescues_midnight_delayed_and_dateless_entries_and_non_utf8() {
+    let server = MockServer::start().await;
+    let initial_rss = concat!(
+        r#"<rss version="2.0"><channel>"#,
+        r#"<item><title>Old baseline item</title><link>https://example.com/old</link><pubDate>Tue, 13 Jan 2026 00:00:00 +0000</pubDate></item>"#,
+        r#"<item><title>Dateless baseline</title><link>https://example.com/dateless-old</link></item>"#,
+        r#"</channel></rss>"#
+    );
+    let day2_rss_bytes: Vec<u8> = [
+        br#"<rss version="2.0"><channel>"#.as_slice(),
+        br#"<item><title>Old baseline item</title><link>https://example.com/old</link><pubDate>Tue, 13 Jan 2026 00:00:00 +0000</pubDate></item>"#,
+        br#"<item><title>Dateless baseline</title><link>https://example.com/dateless-old</link></item>"#,
+        br#"<item><title>Delayed Lab Statement</title><link>https://example.com/late-post</link><description>Curly"#,
+        &[0x92u8],
+        br#"s quote.</description><pubDate>Thu, 15 Jan 2026 00:00:00 +0000</pubDate></item>"#,
+        br#"<item><title>New Dateless Dev Post</title><link>https://example.com/dateless-new</link><description>Fresh agent post.</description></item>"#,
+        br#"</channel></rss>"#,
+    ]
+    .concat();
+    Mock::given(path("/feed-day1"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(initial_rss))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(path("/feed-day2"))
+        .respond_with(ResponseTemplate::new(200).set_body_bytes(day2_rss_bytes))
+        .expect(3)
+        .mount(&server)
+        .await;
+
+    let (settings, specs) = parse_registry(
+        r#"
+[[source]]
+id = "lab_rss"
+name = "Lab RSS"
+type = "rss"
+channel = "lab"
+kind = "lab_post"
+url = "https://example.com/feed-day1"
+[[source]]
+id = "lab_rss_day2"
+name = "Lab RSS Day2"
+type = "rss"
+channel = "lab"
+kind = "lab_post"
+url = "https://example.com/feed-day2"
+"#,
+    )
+    .unwrap();
+    let mut day2_spec = specs[1].clone();
+    day2_spec.id = "lab_rss".into();
+
+    // Day 1 (first run): seeds baseline URLs without dumping old or dateless items.
+    let now1 = at("2026-01-16T00:15:00Z");
+    let win1 = compute_window(chrono_tz::UTC, now1, false, true, None, None, None).unwrap();
+    let mut ctx1 = SourceContext::new(win1, &settings, Lang::En, FetchState::default())
+        .with_github_token(None);
+    ctx1.now = now1;
+    ctx1.http = ctx1.http.with_fixture_origin(*server.address()).unwrap();
+    let out1 = fetch_source(&ctx1, &specs[0]).await.unwrap();
+    assert!(
+        out1.is_empty(),
+        "first run must not dump old/dateless baseline"
+    );
+    let state_after_day1 = ctx1.state.lock().unwrap().clone();
+    assert_eq!(
+        state_after_day1.0["rss:lab_rss"]["https://example.com/old"],
+        0
+    );
+
+    // Day 2 (window 2026-01-16): rescues newly appearing midnight 2026-01-15 post (with non-UTF-8 byte)
+    // AND newly appearing dateless post!
+    let now2 = at("2026-01-17T00:15:00Z");
+    let win2 = compute_window(chrono_tz::UTC, now2, false, true, None, None, None).unwrap();
+    let mut ctx2 = SourceContext::new(win2.clone(), &settings, Lang::En, state_after_day1)
+        .with_github_token(None);
+    ctx2.now = now2;
+    ctx2.http = ctx2.http.with_fixture_origin(*server.address()).unwrap();
+    let out2 = fetch_source(&ctx2, &day2_spec).await.unwrap();
+    assert_eq!(out2.len(), 2);
+    assert_eq!(out2[0].url, "https://example.com/late-post");
+    assert_eq!(out2[0].extra["late_rss"], true);
+    assert_eq!(out2[1].url, "https://example.com/dateless-new");
+    assert_eq!(out2[1].extra["late_rss"], true);
+    assert_eq!(out2[1].extra["date_unknown"], true);
+    let state_after_day2 = ctx2.state.lock().unwrap().clone();
+
+    // Re-running Day 2 window is idempotent (still emits the two items first seen in Day 2).
+    let mut ctx2_rerun = SourceContext::new(win2, &settings, Lang::En, state_after_day2.clone())
+        .with_github_token(None);
+    ctx2_rerun.now = now2;
+    ctx2_rerun.http = ctx2_rerun
+        .http
+        .with_fixture_origin(*server.address())
+        .unwrap();
+    let out2_rerun = fetch_source(&ctx2_rerun, &day2_spec).await.unwrap();
+    assert_eq!(out2_rerun.len(), 2);
+
+    // Day 3 (window 2026-01-17): already-seen items are NOT re-emitted.
+    let now3 = at("2026-01-18T00:15:00Z");
+    let win3 = compute_window(chrono_tz::UTC, now3, false, true, None, None, None).unwrap();
+    let mut ctx3 =
+        SourceContext::new(win3, &settings, Lang::En, state_after_day2).with_github_token(None);
+    ctx3.now = now3;
+    ctx3.http = ctx3.http.with_fixture_origin(*server.address()).unwrap();
+    let out3 = fetch_source(&ctx3, &day2_spec).await.unwrap();
+    assert!(
+        out3.is_empty(),
+        "day 3 must not re-emit already rescued entries"
+    );
 }

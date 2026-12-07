@@ -245,6 +245,17 @@ fn push_xml_element(
 }
 
 pub(super) fn parse_xml(bytes: &[u8]) -> Result<Document> {
+    match parse_xml_bytes(bytes) {
+        Ok(doc) => Ok(doc),
+        Err(_) if std::str::from_utf8(bytes).is_err() => {
+            let sanitized = String::from_utf8_lossy(bytes);
+            parse_xml_bytes(sanitized.as_bytes())
+        }
+        Err(err) => Err(err),
+    }
+}
+
+fn parse_xml_bytes(bytes: &[u8]) -> Result<Document> {
     let mut reader = Reader::from_reader(bytes);
     let mut doc = Document {
         nodes: vec![Element::default()],

@@ -124,12 +124,17 @@ fn listing_papers(doc: &Document, new_day: Option<NaiveDate>) -> Vec<(String, Pa
                                 .collect()
                         })
                         .unwrap_or_default();
+                    let abstract_text = doc
+                        .descendants(id)
+                        .find(|(_, e)| e.tag == "p" && e.has_class("mathjax"))
+                        .map(|(f_id, _)| clean_plain_text(doc.text(f_id), 0))
+                        .unwrap_or_default();
                     rows.push((
                         aid,
                         Paper {
                             title: clean_field("list-title", "Title:"),
                             subjects: clean_field("list-subjects", "Subjects:"),
-                            abstract_text: clean_field("mathjax", ""),
+                            abstract_text,
                             authors,
                             listing: day,
                             ..Paper::default()
@@ -141,6 +146,16 @@ fn listing_papers(doc: &Document, new_day: Option<NaiveDate>) -> Vec<(String, Pa
         }
     }
     rows
+}
+
+fn clean_plain_text(s: &str, limit: usize) -> String {
+    let text = s.split_whitespace().collect::<Vec<_>>().join(" ");
+    if limit > 0 && text.chars().count() > limit {
+        let clipped: String = text.chars().take(limit - 1).collect();
+        format!("{}…", clipped.trim_end())
+    } else {
+        text
+    }
 }
 
 async fn arxiv_listing(ctx: &SourceContext, cat: &str, name: &str) -> Result<Document> {
@@ -414,7 +429,7 @@ pub(super) async fn arxiv(ctx: &SourceContext, src: &SourceSpec) -> Result<Vec<C
             let summary = doc.children(i).find(|(_, e)| e.tag == "summary");
             if let (Some(id), Some((sum_node, _))) = (id, summary) {
                 if let Some(p) = papers.get_mut(&id[1]) {
-                    p.abstract_text = clean_text(doc.text(sum_node), 0);
+                    p.abstract_text = clean_plain_text(doc.text(sum_node), 0);
                 }
             }
         }
@@ -456,7 +471,7 @@ pub(super) async fn arxiv(ctx: &SourceContext, src: &SourceSpec) -> Result<Vec<C
                 first_value(&p.title, &id),
                 format!("https://arxiv.org/abs/{id}"),
                 announce(day),
-                clean_text(&p.abstract_text, ctx.summary_chars),
+                clean_plain_text(&p.abstract_text, ctx.summary_chars),
             );
             c.authors = p.authors;
             extra(

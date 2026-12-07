@@ -7,6 +7,7 @@ use std::{
 use anyhow::{ensure, Context, Result};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use clap::Args;
+use futures_util::{stream, StreamExt};
 use html5gum::Token;
 use url::Url;
 
@@ -99,7 +100,11 @@ pub fn extensionless(relative: &str) -> &str {
     }
 }
 
-fn live_targets(paths: &DigestPaths, base: &Url) -> Result<Vec<Target>> {
+fn live_targets(
+    paths: &DigestPaths,
+    base: &Url,
+    priority: Option<&BTreeSet<PathBuf>>,
+) -> Result<Vec<Target>> {
     let mut base = base.clone();
     ensure!(
         base.query().is_none() && base.fragment().is_none(),
@@ -107,9 +112,14 @@ fn live_targets(paths: &DigestPaths, base: &Url) -> Result<Vec<Target>> {
     );
     let prefix = format!("{}/", base.path().trim_end_matches('/'));
     base.set_path(&prefix);
-    discover(paths, false)?
+    let mut rels: Vec<PathBuf> = discover(paths, false)?
         .into_iter()
         .filter(|rel| rel != Path::new("404.html"))
+        .collect();
+    if let Some(prio) = priority.filter(|p| !p.is_empty()) {
+        rels.sort_by_key(|rel| !prio.contains(rel));
+    }
+    rels.into_iter()
         .map(|rel| {
             let name = rel.to_str().context("invalid plaintext HTML path")?;
             let route = extensionless(name);
@@ -195,8 +205,37 @@ pub async fn verify_url_base_with_client(
     password: Option<&str>,
     client: &SafeHttpClient,
 ) -> Result<usize> {
+    verify_url_base_prioritized_with_client(paths, base, encrypted, password, None, client).await
+}
+
+pub(crate) async fn verify_url_base_prioritized(
+    paths: &DigestPaths,
+    base: &Url,
+    encrypted: bool,
+    password: Option<&str>,
+    priority: Option<&BTreeSet<PathBuf>>,
+) -> Result<usize> {
+    verify_url_base_prioritized_with_client(
+        paths,
+        base,
+        encrypted,
+        password,
+        priority,
+        &SafeHttpClient::default(),
+    )
+    .await
+}
+
+pub(crate) async fn verify_url_base_prioritized_with_client(
+    paths: &DigestPaths,
+    base: &Url,
+    encrypted: bool,
+    password: Option<&str>,
+    priority: Option<&BTreeSet<PathBuf>>,
+    client: &SafeHttpClient,
+) -> Result<usize> {
     verify_targets(
-        live_targets(paths, base)?,
+        live_targets(paths, base, priority)?,
         encrypted,
         password,
         false,
@@ -263,7 +302,7 @@ pub async fn run(args: &VerifyArgs, paths: &DigestPaths, encrypted: bool) -> Res
         pairs.extend(local_targets(paths)?);
     }
     if let Some(base) = &args.url_base {
-        pairs.extend(live_targets(paths, base)?);
+        pairs.extend(live_targets(paths, base, None)?);
     }
     pairs.extend(
         args.urls
@@ -309,6 +348,8 @@ pub fn read_password(file: Option<&Path>) -> Result<String> {
     }
 }
 
+const LIVE_VERIFY_CONCURRENCY: usize = 8;
+
 async fn verify_targets(
     pairs: Vec<Target>,
     encrypted: bool,
@@ -316,20 +357,29 @@ async fn verify_targets(
     verbose: bool,
     client: &SafeHttpClient,
 ) -> Result<usize> {
-    let mut check = Compare::new(encrypted, password);
+    let check = std::sync::Mutex::new(Compare::new(encrypted, password));
     let mut failed = 0;
-    for pair in &pairs {
-        let result: Result<usize> = async {
-            let body = match &pair.published {
-                Published::File(path) => fs::read(path)?,
-                Published::Url(url) => {
-                    let resp = client.fetch_exact_200_no_redirect(url).await?;
-                    read_bytes_limited(resp, MAX_DECOMPRESSED_BYTES).await?
+    let total = pairs.len();
+    let mut results = stream::iter(&pairs)
+        .map(|pair| {
+            let check = &check;
+            async move {
+                let outcome: Result<usize> = async {
+                    let bytes = match &pair.published {
+                        Published::File(path) => fs::read(path)?,
+                        Published::Url(url) => {
+                            let resp = client.fetch_exact_200_no_redirect(url).await?;
+                            read_bytes_limited(resp, MAX_DECOMPRESSED_BYTES).await?
+                        }
+                    };
+                    check.lock().unwrap().page(pair, &bytes)
                 }
-            };
-            check.page(pair, &body)
-        }
-        .await;
+                .await;
+                (pair, outcome)
+            }
+        })
+        .buffered(LIVE_VERIFY_CONCURRENCY);
+    while let Some((pair, result)) = results.next().await {
         match result {
             Ok(size) if verbose => println!("OK  {}  ({size} bytes, exact match)", pair.published),
             Ok(_) => {}
@@ -343,12 +393,11 @@ async fn verify_targets(
     ensure!(failed == 0, "{failed} page(s) failed");
     if verbose {
         println!(
-            "all {} page(s) {}matched plaintext",
-            pairs.len(),
+            "all {total} page(s) {}matched plaintext",
             if encrypted { "decrypted and " } else { "" }
         );
     }
-    Ok(pairs.len())
+    Ok(total)
 }
 
 struct Compare<'a> {
@@ -430,4 +479,34 @@ fn prompt_ids(html: &str) -> (bool, bool) {
         }
     }
     (pw, rm)
+}
+
+#[cfg(test)]
+mod verify_tests {
+    use super::*;
+
+    #[test]
+    fn live_targets_orders_priority_pages_first() {
+        let td = tempfile::tempdir().unwrap();
+        let paths = DigestPaths::at(td.path(), chrono_tz::UTC);
+        fs::create_dir_all(paths.plain.join("daily")).unwrap();
+        fs::create_dir_all(paths.plain.join("zh/daily")).unwrap();
+        fs::write(paths.plain.join("daily/2026-01-01.html"), "<p>a</p>").unwrap();
+        fs::write(paths.plain.join("daily/2026-01-02.html"), "<p>b</p>").unwrap();
+        fs::write(paths.plain.join("zh/daily/2026-01-02.html"), "<p>c</p>").unwrap();
+
+        let base = Url::parse("https://example.org/").unwrap();
+        let mut prio = BTreeSet::new();
+        prio.insert(PathBuf::from("zh/daily/2026-01-02.html"));
+        let targets = live_targets(&paths, &base, Some(&prio)).unwrap();
+        let urls: Vec<String> = targets
+            .iter()
+            .map(|t| match &t.published {
+                Published::Url(u) => u.path().to_owned(),
+                Published::File(_) => unreachable!(),
+            })
+            .collect();
+        assert_eq!(urls[0], "/zh/daily/2026-01-02");
+        assert_eq!(urls.len(), 3);
+    }
 }

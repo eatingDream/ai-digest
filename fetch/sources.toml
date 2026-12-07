@@ -177,10 +177,10 @@ kind = "lab_post"
 
 [[source]]
 id = "openai_alignment"
-name = "OpenAI Alignment blog"
+name = "OpenAI Safety & Alignment"
 type = "html_links"
-url = "https://alignment.openai.com/"
-pattern = '^/[a-z0-9][a-z0-9-]{3,}/?$'
+url = "https://openai.com/safety-alignment/"
+pattern = '^/safety-alignment/[a-z0-9-]+/?$'
 channel = "lab"
 kind = "lab_post"
 
@@ -264,7 +264,7 @@ kind = "lab_post"
 id = "google_ai_blog"
 name = "Google Keyword · AI"
 type = "rss"
-url = "https://blog.google/technology/ai/rss/"
+url = "https://blog.google/innovation-and-ai/technology/ai/rss/"
 channel = "lab"
 kind = "lab_post"
 
@@ -342,7 +342,7 @@ kind = "lab_post"
 id = "mistral"
 name = "Mistral AI news"
 type = "rss"
-url = "https://mistral.ai/rss.xml"
+url = "https://mistral.ai/news/rss"
 channel = "lab"
 kind = "lab_post"
 
@@ -366,10 +366,10 @@ kind = "lab_post"
 
 [[source]]
 id = "minimax_news"
-name = "MiniMax news"
+name = "MiniMax blog & news"
 type = "html_links"
-url = "https://www.minimax.io/news"
-pattern = '^/news/[a-z0-9-]+$'
+url = "https://www.minimax.io/blog"
+pattern = '^/(?:blog|news)/[a-z0-9-]+$'
 channel = "lab"
 kind = "lab_post"
 
@@ -1364,6 +1364,7 @@ type = "reddit"
 url = "https://www.reddit.com/r/MachineLearning+LocalLLaMA+singularity/new/.rss?limit=100"
 channel = "community"
 kind = "discussion"
+enabled = false   # Reddit blocks unauthenticated .rss endpoints (HTTP 404/403); opt in with a working feed
 
 [[source]]
 id = "lobsters_ai"

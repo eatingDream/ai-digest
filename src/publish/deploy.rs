@@ -676,6 +676,7 @@ pub(super) async fn verify_live(
     ctx: &SiteContext,
     deployment: &Value,
     password: Option<&str>,
+    changed: &BTreeSet<PathBuf>,
     log: &mut Trace,
 ) -> Result<usize> {
     let result = &deployment["result"];
@@ -690,16 +691,26 @@ pub(super) async fn verify_live(
     };
     let base = Url::parse(&host)?;
     let mut last = anyhow!("live verification did not start");
+    let priority = (!changed.is_empty()).then_some(changed);
+    const BACKOFF_SECS: [u64; 4] = [3, 5, 8, 12];
     for attempt in 1..=5 {
-        match verify::verify_url_base(&ctx.paths, &base, ctx.config.encrypt, password).await {
+        match verify::verify_url_base_prioritized(
+            &ctx.paths,
+            &base,
+            ctx.config.encrypt,
+            password,
+            priority,
+        )
+        .await
+        {
             Ok(count) => return Ok(count),
             Err(e) => {
                 log.detail(format!("live verify attempt {attempt}: {e:#}"))?;
                 last = e;
             }
         }
-        if attempt < 5 {
-            tokio::time::sleep(Duration::from_secs(10)).await;
+        if let Some(&secs) = BACKOFF_SECS.get(attempt - 1) {
+            tokio::time::sleep(Duration::from_secs(secs)).await;
         }
     }
     Err(last).context("live verification failed")

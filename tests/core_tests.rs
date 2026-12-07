@@ -142,7 +142,7 @@ fn translation_keys_and_placeholders_match() {
         (
             i18n::all_string_keys().collect::<Vec<_>>(),
             i18n::string as fn(Lang, &str) -> Option<&'static str>,
-            111,
+            113,
         ),
         (
             i18n::all_fetch_keys().collect::<Vec<_>>(),
@@ -2031,6 +2031,39 @@ fn qa_round1_regressions_hyphens_empty_sections_and_flow_drawer() {
         crypto::privacy_scan_with_patterns(td.path(), &plain, &public, None).is_err(),
         "privacy_scan must still catch hyphenated token secrets after U+2011 protection"
     );
+    // Benign hyphenated news slugs like sk-hynix-... must NOT trigger false token-secret failures,
+    // while prefixed provider keys (sk-proj-..., sk-ant-..., sk-or-...) remain blocked.
+    let benign_url = [
+        "https://example.com/news/",
+        "sk-",
+        "hynix-announces-hbm4-memory-for-rubin",
+    ]
+    .concat();
+    let benign_md = leak_md.replace(&fake_token, &benign_url);
+    let benign_digest = parser::parse_digest_md(&benign_md, Lang::ZhCn, Some(2026)).unwrap();
+    let benign_html =
+        render::render_digest_html(&benign_digest, Lang::ZhCn, &RenderOptions::default());
+    fs::write(plain.join("leak.html"), &benign_html).unwrap();
+    assert!(
+        crypto::privacy_scan_with_patterns(td.path(), &plain, &public, None).is_ok(),
+        "benign sk-hynix news URL must not false-positive as token-secret"
+    );
+    for real_key in [
+        ["sk", "-proj-", "AbCdEf1234567890_xyz-987654"].concat(),
+        ["sk", "-ant-", "api03-AbCdEf1234567890_xyz"].concat(),
+        ["sk", "-or-", "v1-1234567890abcdef1234567890"].concat(),
+        ["sk-", "AbCdEf123456_7890xyz9876"].concat(),
+    ] {
+        let key_md = leak_md.replace(&fake_token, &real_key);
+        let key_digest = parser::parse_digest_md(&key_md, Lang::ZhCn, Some(2026)).unwrap();
+        let key_html =
+            render::render_digest_html(&key_digest, Lang::ZhCn, &RenderOptions::default());
+        fs::write(plain.join("leak.html"), &key_html).unwrap();
+        assert!(
+            crypto::privacy_scan_with_patterns(td.path(), &plain, &public, None).is_err(),
+            "prefixed provider secret must still fail privacy_scan"
+        );
+    }
     let custom_md = leak_md.replace(&fake_token, "benign-id");
     let custom_digest = parser::parse_digest_md(&custom_md, Lang::ZhCn, Some(2026)).unwrap();
     let custom_html =
