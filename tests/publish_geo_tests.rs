@@ -505,7 +505,7 @@ fn csp_and_geo_artifacts_and_same_directory_public_to_encrypted_transition() {
         "/.well-known/agent-skills/ai-digest-reader/SKILL.md",
     ] {
         assert!(
-            headers.contains(&format!("{static_route}\n  ! Vary\n")),
+            headers.contains(&format!("\n{static_route}\n  ! Vary\n")),
             "missing ! Vary for {static_route}"
         );
     }
@@ -2598,7 +2598,7 @@ async fn indexnow_key_emission_push_payload_downtime_tolerance_and_private_purge
     let public = root.join("site/public");
     assert_eq!(get(&public, &format!("{first_id}.txt")), first_id);
     assert!(get(&public, "_headers").contains(&format!(
-        "/{first_id}.txt\n  ! Vary\n  Content-Type: text/plain; charset=utf-8"
+        "\n/{first_id}.txt\n  ! Vary\n  Content-Type: text/plain; charset=utf-8"
     )));
     let routes: Value = serde_json::from_str(&get(&public, "_routes.json")).unwrap();
     assert!(routes["exclude"]
