@@ -6,6 +6,7 @@ export interface WorkerConfig {
   globalHeaders: Record<string, string>;
   cacheRules: Array<[string, string]>;
   redirects: Array<[string, string, number]>;
+  cacheVersion?: string;
 }
 
 interface SearchDoc {
@@ -466,6 +467,11 @@ function buildEdgeCacheKey(url: URL, isMarkdownRepr: boolean): Request {
     cacheUrl.searchParams.set("__repr", "md");
   } else {
     cacheUrl.searchParams.delete("__repr");
+  }
+  if (CFG.cacheVersion) {
+    cacheUrl.searchParams.set("__v", CFG.cacheVersion);
+  } else {
+    cacheUrl.searchParams.delete("__v");
   }
   return new Request(cacheUrl.toString(), { method: "GET" });
 }

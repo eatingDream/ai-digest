@@ -1427,6 +1427,7 @@ fn worker_requires_exactly_one_placeholder_and_serializes_seven_fields() {
         global_headers: BTreeMap::new(),
         cache_rules: vec![("/latest".into(), "no-store".into())],
         redirects: vec![("/old".into(), "/en/".into(), 302)],
+        cache_version: String::new(),
     };
     assert_eq!(assets::WORKER_JS.matches(placeholder).count(), 1);
     assert!(geo::inject_worker_config("const missing = null;", &cfg).is_err());
@@ -1461,6 +1462,18 @@ fn worker_requires_exactly_one_placeholder_and_serializes_seven_fields() {
     assert_eq!(actual["cacheRules"], json!([["/latest", "no-store"]]));
     assert_eq!(actual["redirects"], json!([["/old", "/en/", 302]]));
     assert!(config.contains(r"\u003cb\u003e"));
+
+    let mut versioned = cfg;
+    versioned.cache_version = "0123456789abcdef".into();
+    let v_res =
+        geo::inject_worker_config(&format!("{prefix}{placeholder}{suffix}"), &versioned).unwrap();
+    let v_cfg = v_res
+        .strip_prefix(prefix)
+        .unwrap()
+        .strip_suffix(suffix)
+        .unwrap();
+    let v_actual: Value = serde_json::from_str(v_cfg).unwrap();
+    assert_eq!(v_actual["cacheVersion"], json!("0123456789abcdef"));
 }
 
 #[test]
@@ -1481,6 +1494,7 @@ fn built_worker_runtime_contract_when_frontend_assets_are_available() {
         )]),
         cache_rules: vec![("/latest".into(), "no-store".into())],
         redirects: vec![("/old".into(), "/".into(), 302)],
+        cache_version: String::new(),
     };
     let source = STANDARD.encode(geo::render_pages_worker(&cfg).unwrap());
     let mut node = Command::new("node")

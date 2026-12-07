@@ -7,12 +7,13 @@ use std::{
 
 use anyhow::{bail, ensure, Context, Result};
 use serde_json::json;
+use sha2::{Digest as _, Sha256};
 
 use super::{feed_sibling, site_origin, API_CATALOG_PATH, WORKER_SLOT};
 use crate::{
     assets,
     model::{
-        atomic_write_text, escape_json_for_script, is_protected_security_header,
+        atomic_write_text, escape_json_for_script, files_under, is_protected_security_header,
         parse_header_removal_target, stage_write_text, SiteConfig, WorkerConfig,
     },
 };
@@ -362,6 +363,29 @@ fn validate_worker_csp_headers(
     Ok(())
 }
 
+fn is_worker_cache_input(rel: &str) -> bool {
+    matches!(rel, "_headers" | "_redirects") || rel.ends_with(".html") || rel.ends_with(".md")
+}
+
+fn compute_cache_version(public: &Path) -> Result<String> {
+    let mut hasher = Sha256::new();
+    for path in files_under(public)? {
+        let rel = path
+            .strip_prefix(public)
+            .with_context(|| format!("path outside public root: {}", path.display()))?;
+        let rel_str = rel.to_string_lossy().replace('\\', "/");
+        if !is_worker_cache_input(&rel_str) {
+            continue;
+        }
+        hasher.update(rel_str.as_bytes());
+        hasher.update([0u8]);
+        hasher.update(fs::read(&path)?);
+        hasher.update([0u8]);
+    }
+    let digest = hasher.finalize();
+    Ok(hex::encode(&digest[..8]))
+}
+
 pub(crate) fn public_worker_config(public: &Path, config: &SiteConfig) -> Result<WorkerConfig> {
     let header_path = public.join("_headers");
     let headers = fs::read_to_string(header_path)
@@ -381,6 +405,7 @@ pub(crate) fn public_worker_config(public: &Path, config: &SiteConfig) -> Result
         .find(|(k, _)| k.eq_ignore_ascii_case("Link"))
         .map(|(_, v)| v.clone())
         .unwrap_or_else(|| build_link_header(config.geo_search, "/feed.xml"));
+    let cache_version = compute_cache_version(public)?;
     Ok(WorkerConfig {
         global_headers,
         cache_rules,
@@ -389,9 +414,40 @@ pub(crate) fn public_worker_config(public: &Path, config: &SiteConfig) -> Result
         content_signal: config.content_signal.clone(),
         link_header,
         search_enabled: config.geo_search,
+        cache_version,
     })
 }
 
 pub(crate) fn public_worker_source(public: &Path, config: &SiteConfig) -> Result<String> {
     render_pages_worker(&public_worker_config(public, config)?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cache_version_is_deterministic_ignores_worker_files_and_tracks_content() {
+        let dir = tempfile::tempdir().unwrap();
+        let public = dir.path();
+        let headers = "/*\n  Content-Security-Policy: default-src 'none'; script-src 'none'; script-src-attr 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'\n";
+        fs::write(public.join("_headers"), headers).unwrap();
+        fs::write(public.join("index.html"), "<html>v1</html>").unwrap();
+
+        let cfg = SiteConfig::default();
+        let v1 = public_worker_config(public, &cfg).unwrap().cache_version;
+        assert_eq!(v1.len(), 16);
+        assert!(v1.bytes().all(|b| b.is_ascii_hexdigit()));
+
+        // Writing _worker.js and _routes.json must not perturb cache_version
+        fs::write(public.join("_worker.js"), "// worker").unwrap();
+        fs::write(public.join("_routes.json"), "{}").unwrap();
+        let v1_after_worker = public_worker_config(public, &cfg).unwrap().cache_version;
+        assert_eq!(v1, v1_after_worker);
+
+        // Mutating published HTML must change cache_version
+        fs::write(public.join("index.html"), "<html>v2</html>").unwrap();
+        let v2 = public_worker_config(public, &cfg).unwrap().cache_version;
+        assert_ne!(v1, v2);
+    }
 }

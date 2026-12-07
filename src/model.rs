@@ -448,6 +448,8 @@ pub struct WorkerConfig {
     pub global_headers: BTreeMap<String, String>,
     pub cache_rules: Vec<(String, String)>,
     pub redirects: Vec<(String, String, u16)>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub cache_version: String,
 }
 
 fn parent(path: &Path) -> &Path {
