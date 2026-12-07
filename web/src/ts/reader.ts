@@ -134,10 +134,7 @@ function initReaderPane(
 
   const scrollToTop = (): void => {
     if (spyEntries.length > 0) {
-      toc.setActiveEntry(spyEntries[0], false, {
-        atTop: true,
-        isFirst: true,
-      });
+      toc.setActiveEntry(spyEntries[0], false, false, true, true);
     }
     jump.fastScrollTo(0, undefined, () => updateSpy());
   };
@@ -197,11 +194,7 @@ function initReaderPane(
       docH
     );
     if (idx >= 0) {
-      toc.setActiveEntry(spyEntries[idx], false, {
-        atBottom,
-        atTop,
-        isFirst: idx === 0,
-      });
+      toc.setActiveEntry(spyEntries[idx], false, atBottom, atTop, idx === 0);
     }
   };
 
@@ -437,7 +430,9 @@ function initReaderPane(
         toc.setActiveEntry(
           { id: el.id, secId: sec?.id || el.id, el, top: targetY },
           true,
-          { isFirst }
+          false,
+          false,
+          isFirst
         );
       }
       jump.fastScrollTo(dest, (wasLongJump) => {
@@ -591,10 +586,7 @@ function initReaderPane(
         if (snap.anchorId === "__top__") {
           window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
           if (spyEntries.length > 0) {
-            toc.setActiveEntry(spyEntries[0], false, {
-              atTop: true,
-              isFirst: true,
-            });
+            toc.setActiveEntry(spyEntries[0], false, false, true, true);
           }
           syncOnSettle = true;
         } else {
@@ -612,7 +604,9 @@ function initReaderPane(
             toc.setActiveEntry(
               { id: el.id, secId: sec?.id || el.id, el, top: targetY },
               true,
-              { isFirst }
+              false,
+              false,
+              isFirst
             );
           } else {
             syncOnSettle = true;
