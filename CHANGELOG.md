@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 The project uses [Semantic Versioning](https://semver.org/) and updates this file automatically via [Release Please](https://github.com/googleapis/release-please) from Conventional Commits.
 
+## [1.6.3](https://github.com/eatingDream/ai-digest/compare/v1.6.2...v1.6.3) (2026-12-07)
+
+
+### Bug Fixes
+
+* **edge:** namespace caches.default keys by site content hash ([#107](https://github.com/eatingDream/ai-digest/issues/107)) ([2fa67cd](https://github.com/eatingDream/ai-digest/commit/2fa67cd3b7bb440c3a62f88c3e4e6fdab9eeae28))
+
 ## [1.6.2](https://github.com/eatingDream/ai-digest/compare/v1.6.1...v1.6.2) (2026-12-07)
 
 
