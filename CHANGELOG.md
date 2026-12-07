@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 The project uses [Semantic Versioning](https://semver.org/) and updates this file automatically via [Release Please](https://github.com/googleapis/release-please) from Conventional Commits.
 
+## [1.6.0](https://github.com/eatingDream/ai-digest/compare/v1.5.4...v1.6.0) (2026-12-07)
+
+
+### Features
+
+* **fetch:** fix broken/silent sources and expand registry to 204 enabled sources ([#101](https://github.com/eatingDream/ai-digest/issues/101)) ([3a998b8](https://github.com/eatingDream/ai-digest/commit/3a998b8f6975760709cb0fd8f4cb4cc54672065f))
+
 ## [1.5.4](https://github.com/eatingDream/ai-digest/compare/v1.5.3...v1.5.4) (2026-12-07)
 
 
