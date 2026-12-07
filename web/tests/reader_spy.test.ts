@@ -4,8 +4,10 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   BOTTOM_EPSILON_PX,
+  TOP_EPSILON_PX,
   computeTocScrollTarget,
   isAtPageBottom,
+  isAtPageTop,
   resolveActiveSpyIndex,
   type SpyPoint,
 } from "../src/ts/reader_spy.ts";
@@ -155,6 +157,64 @@ describe("TOC bottom-of-page scroll-spy regression (Bug 1)", () => {
     expect(isAtPageBottom(0, 0)).toBe(false);
     expect(isAtPageBottom(0, BOTTOM_EPSILON_PX)).toBe(false);
     expect(isAtPageBottom(10, BOTTOM_EPSILON_PX)).toBe(false);
+  });
+
+  it("isAtPageTop and resolveActiveSpyIndex snap cleanly to the first entry at top (incl. overscroll)", () => {
+    expect(isAtPageTop(0)).toBe(true);
+    expect(isAtPageTop(-12)).toBe(true);
+    expect(isAtPageTop(TOP_EPSILON_PX)).toBe(true);
+    expect(isAtPageTop(TOP_EPSILON_PX + 1)).toBe(false);
+
+    // Even if entries[1].top were unusually close to topOffset + probeMargin,
+    // page top always resolves to index 0 while bottom still wins at maxScrollY.
+    const tightEntries: SpyPoint[] = [
+      { id: "item-1", secId: "sec-1", top: 40 },
+      { id: "item-2", secId: "sec-1", top: 75 },
+      { id: "item-3", secId: "sec-2", top: 400 },
+    ];
+    expect(resolveActiveSpyIndex(tightEntries, 0, 52, 1200)).toBe(0);
+    expect(resolveActiveSpyIndex(tightEntries, TOP_EPSILON_PX, 52, 1200)).toBe(0);
+    expect(resolveActiveSpyIndex(tightEntries, -8, 52, 1200)).toBe(0);
+    expect(resolveActiveSpyIndex(tightEntries, 1200, 52, 1200)).toBe(2);
+  });
+
+  it("flushes .toc-side cleanly to scrollTop = 0 when returning from bottom to top or first entry", () => {
+    const clientH = 768;
+    const stickyTop = 101;
+    // Daily digest: #item-1 sits below sticky .toc-top (101) + margin (7) + .ts-sec (28) = 136
+    expect(
+      computeTocScrollTarget(432, clientH, stickyTop, 136, 170, 16, false, 432, true, true)
+    ).toBe(0);
+    expect(
+      computeTocScrollTarget(19, clientH, stickyTop, 136, 170, 16, false, 432, true, true)
+    ).toBe(0);
+    expect(
+      computeTocScrollTarget(0, clientH, stickyTop, 136, 170, 16, false, 432, true, true)
+    ).toBeNull();
+
+    // Weekly digest: #item-1 sits below .toc-front + .ts-sec (rowTop = 205, rowBottom = 239)
+    // Even before scrollY hits 0, activating first entry flushes TOC to 0 so section header + front show cleanly
+    expect(
+      computeTocScrollTarget(1691, clientH, stickyTop, 205, 239, 16, false, 1691, false, true)
+    ).toBe(0);
+    expect(
+      computeTocScrollTarget(88, clientH, stickyTop, 205, 239, 16, false, 1691, false, true)
+    ).toBe(0);
+
+    // Tall monitor where tocMaxScrollTop (15px) is smaller than rowTop - stickyTop - pad (19px):
+    // previously returned null and left TOC stuck at bottom!
+    expect(
+      computeTocScrollTarget(15, 1025, stickyTop, 136, 170, 16, false, 15, false, true)
+    ).toBe(0);
+
+    // Very short split-screen viewport where #item-1 wouldn't fit at scrollTop = 0:
+    // keep #item-1 aligned while scrolling mid-item, then flush to 0 once atTop is true
+    expect(
+      computeTocScrollTarget(300, 220, stickyTop, 205, 239, 16, false, 500, false, true)
+    ).toBe(205 - stickyTop - 16);
+    expect(
+      computeTocScrollTarget(88, 220, stickyTop, 205, 239, 16, false, 500, true, true)
+    ).toBe(0);
   });
 });
 

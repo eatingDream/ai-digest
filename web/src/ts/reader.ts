@@ -9,6 +9,7 @@ import {
 import {
   createJumpAnimator,
   isAtPageBottom,
+  isAtPageTop,
   resolveActiveSpyIndex,
   type SpyEntry,
 } from "./reader_spy";
@@ -132,7 +133,13 @@ function initReaderPane(
   };
 
   const scrollToTop = (): void => {
-    jump.fastScrollTo(0);
+    if (spyEntries.length > 0) {
+      toc.setActiveEntry(spyEntries[0], false, {
+        atTop: true,
+        isFirst: true,
+      });
+    }
+    jump.fastScrollTo(0, undefined, () => updateSpy());
   };
   toc.dockTopBtn?.addEventListener("click", scrollToTop);
   toTopBtn?.addEventListener("click", scrollToTop);
@@ -182,6 +189,7 @@ function initReaderPane(
     if (spyEntries.length === 0) return;
     const docH = maxScrollY ?? getMaxScrollY();
     const atBottom = isAtPageBottom(window.scrollY, docH);
+    const atTop = !atBottom && isAtPageTop(window.scrollY);
     const idx = resolveActiveSpyIndex(
       spyEntries,
       window.scrollY,
@@ -189,7 +197,11 @@ function initReaderPane(
       docH
     );
     if (idx >= 0) {
-      toc.setActiveEntry(spyEntries[idx], false, atBottom);
+      toc.setActiveEntry(spyEntries[idx], false, {
+        atBottom,
+        atTop,
+        isFirst: idx === 0,
+      });
     }
   };
 
@@ -421,9 +433,11 @@ function initReaderPane(
       }
       const sec = el.closest<HTMLElement>("section.sec");
       if (el.id) {
+        const isFirst = spyEntries.length > 0 && spyEntries[0].id === el.id;
         toc.setActiveEntry(
           { id: el.id, secId: sec?.id || el.id, el, top: targetY },
-          true
+          true,
+          { isFirst }
         );
       }
       jump.fastScrollTo(dest, (wasLongJump) => {
@@ -573,8 +587,16 @@ function initReaderPane(
       const snap = anchorSnap ?? consumeLangAnchor();
       if (snap) {
         jump.lockSpy();
+        let syncOnSettle = false;
         if (snap.anchorId === "__top__") {
           window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+          if (spyEntries.length > 0) {
+            toc.setActiveEntry(spyEntries[0], false, {
+              atTop: true,
+              isFirst: true,
+            });
+          }
+          syncOnSettle = true;
         } else {
           const el = findAnchorInScope(scope, snap.anchorId);
           if (el) {
@@ -585,13 +607,18 @@ function initReaderPane(
               behavior: "instant" as ScrollBehavior,
             });
             const sec = el.closest<HTMLElement>("section.sec");
+            const isFirst =
+              spyEntries.length > 0 && spyEntries[0].id === el.id;
             toc.setActiveEntry(
               { id: el.id, secId: sec?.id || el.id, el, top: targetY },
-              true
+              true,
+              { isFirst }
             );
+          } else {
+            syncOnSettle = true;
           }
         }
-        jump.armSpySettle(300);
+        jump.armSpySettle(300, syncOnSettle ? () => updateSpy() : undefined);
       } else if (window.location.hash.length > 1) {
         const target = document.getElementById(window.location.hash.slice(1));
         if (

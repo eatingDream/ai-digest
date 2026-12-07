@@ -9,7 +9,15 @@ export interface SpyEntry extends SpyPoint {
 }
 
 export const LONG_JUMP_PX = 900;
+export const TOP_EPSILON_PX = 16;
 export const BOTTOM_EPSILON_PX = 16;
+
+/**
+ * Returns true when the viewport is at (or within rounding tolerance of) the top of the page.
+ */
+export function isAtPageTop(scrollY: number): boolean {
+  return scrollY <= TOP_EPSILON_PX;
+}
 
 /**
  * Returns true when a scrollable page has reached its bottom threshold.
@@ -25,7 +33,7 @@ export function isAtPageBottom(scrollY: number, maxScrollY: number): boolean {
 /**
  * Resolves the active TOC entry index for the current viewport scroll position.
  * Uses binary search on top positions, snapping cleanly to the last visible entry
- * when scrolled to the bottom of a scrollable page (preserving monotonicity).
+ * at the bottom and the first visible entry at the top (preserving monotonicity).
  */
 export function resolveActiveSpyIndex(
   entries: readonly SpyPoint[],
@@ -40,6 +48,9 @@ export function resolveActiveSpyIndex(
 
   if (isAtPageBottom(scrollY, maxScrollY)) {
     return n - 1;
+  }
+  if (isAtPageTop(scrollY)) {
+    return 0;
   }
 
   const probeY = scrollY + topOffset + probeMargin;
@@ -60,8 +71,9 @@ export function resolveActiveSpyIndex(
 
 /**
  * Computes the next scrollTop for `.toc-side` so `[rowTop, rowBottom]` stays
- * inside the visible scroll window beneath `.toc-top`, or flushes to
- * `maxScrollTop` when the page is at bottom. Returns `null` when already aligned.
+ * inside the visible scroll window beneath `.toc-top`, flushing to `maxScrollTop`
+ * at page bottom and to `0` at page top (or when aligning the first entry and it
+ * fits cleanly at `scrollTop = 0`). Returns `null` when already aligned.
  */
 export function computeTocScrollTarget(
   scrollTop: number,
@@ -71,11 +83,19 @@ export function computeTocScrollTarget(
   rowBottom: number,
   pad = 16,
   atBottom = false,
-  maxScrollTop?: number
+  maxScrollTop?: number,
+  atTop = false,
+  isFirst = false
 ): number | null {
   if (clientHeight <= 0) return null;
   if (atBottom && maxScrollTop !== undefined && maxScrollTop > 0) {
     return scrollTop < maxScrollTop ? maxScrollTop : null;
+  }
+  if (atTop) {
+    return scrollTop > 0 ? 0 : null;
+  }
+  if (isFirst && rowBottom <= clientHeight - pad) {
+    return scrollTop > 0 ? 0 : null;
   }
   if (rowTop < scrollTop + stickyTop + pad) {
     return Math.max(0, rowTop - stickyTop - pad);
@@ -96,12 +116,16 @@ export interface JumpAnimatorOptions {
 export interface JumpAnimator {
   isSpyLocked(): boolean;
   lockSpy(): void;
-  armSpySettle(delayMs: number): void;
+  armSpySettle(delayMs: number, onSettled?: () => void): void;
   releaseSpyLock(): void;
   cancelJumpAnim(): void;
   triggerArrived(el: HTMLElement): void;
   clearArrived(): void;
-  fastScrollTo(destY: number, onLanded?: (wasLongJump: boolean) => void): void;
+  fastScrollTo(
+    destY: number,
+    onLanded?: (wasLongJump: boolean) => void,
+    onSettled?: () => void
+  ): void;
   dispose(): void;
 }
 
@@ -147,10 +171,11 @@ export function createJumpAnimator(opts: JumpAnimatorOptions): JumpAnimator {
     clearScrollEndHook();
   };
 
-  const armSpySettle = (delayMs: number): void => {
+  const armSpySettle = (delayMs: number, onSettled?: () => void): void => {
     clearScrollEndHook();
     const finish = (): void => {
       releaseSpyLock();
+      onSettled?.();
     };
     scrollEndHandler = finish;
     window.addEventListener("scrollend", finish, { once: true });
@@ -183,7 +208,8 @@ export function createJumpAnimator(opts: JumpAnimatorOptions): JumpAnimator {
 
   const fastScrollTo = (
     destY: number,
-    onLanded?: (wasLongJump: boolean) => void
+    onLanded?: (wasLongJump: boolean) => void,
+    onSettled?: () => void
   ): void => {
     cancelJumpAnim();
     const targetY = Math.max(0, Math.round(destY));
@@ -218,7 +244,7 @@ export function createJumpAnimator(opts: JumpAnimatorOptions): JumpAnimator {
         behavior: "instant" as ScrollBehavior,
       });
       onLanded?.(dist > LONG_JUMP_PX && !opts.isReducedMotion());
-      armSpySettle(120);
+      armSpySettle(120, onSettled);
       return;
     }
 
@@ -238,7 +264,7 @@ export function createJumpAnimator(opts: JumpAnimatorOptions): JumpAnimator {
         jumpRafId = 0;
         window.scrollTo(0, targetY);
         onLanded?.(false);
-        armSpySettle(100);
+        armSpySettle(100, onSettled);
       }
     };
     jumpRafId = window.requestAnimationFrame(step);
