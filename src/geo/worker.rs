@@ -85,12 +85,12 @@ pub fn render_geo_headers_with_indexnow(
     indexnow_key: Option<&str>,
 ) -> String {
     let mut out = format!(
-        "/*\n  Content-Signal: {signal}\n  Link: {link}\n  Vary: Accept\n/404.html\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n/robots.txt\n  Cache-Control: public, max-age=3600\n"
+        "/*\n  Content-Signal: {signal}\n  Link: {link}\n  Vary: Accept\n/404.html\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n/robots.txt\n  ! Vary\n  Cache-Control: public, max-age=3600\n"
     );
     for (path, kind, age) in STATIC_GEO_HEADERS {
         writeln!(
             out,
-            "{path}\n  Content-Type: {kind}\n  Cache-Control: public, max-age={age}"
+            "{path}\n  ! Vary\n  Content-Type: {kind}\n  Cache-Control: public, max-age={age}"
         )
         .unwrap();
     }
@@ -102,7 +102,7 @@ pub fn render_geo_headers_with_indexnow(
     if let Some(key) = indexnow_key.filter(|k| !k.is_empty()) {
         writeln!(
             out,
-            "/{key}.txt\n  Content-Type: text/plain; charset=utf-8\n  Cache-Control: public, max-age=3600"
+            "/{key}.txt\n  ! Vary\n  Content-Type: text/plain; charset=utf-8\n  Cache-Control: public, max-age=3600"
         )
         .unwrap();
     }
