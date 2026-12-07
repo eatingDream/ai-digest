@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 The project uses [Semantic Versioning](https://semver.org/) and updates this file automatically via [Release Please](https://github.com/googleapis/release-please) from Conventional Commits.
 
+## [1.5.4](https://github.com/eatingDream/ai-digest/compare/v1.5.3...v1.5.4) (2026-12-07)
+
+
+### Bug Fixes
+
+* **fetch,verify,privacy:** restore arXiv/RSS recall, parallelize live verify, and narrow token regex ([#99](https://github.com/eatingDream/ai-digest/issues/99)) ([4bc8160](https://github.com/eatingDream/ai-digest/commit/4bc8160e7e1d742f1e5741e0685de3c8e295df6a))
+
 ## [1.5.3](https://github.com/eatingDream/ai-digest/compare/v1.5.2...v1.5.3) (2026-12-04)
 
 
