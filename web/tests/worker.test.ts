@@ -795,4 +795,92 @@ describe("built web/dist/worker.js runtime behavior", () => {
       (globalThis as { caches?: unknown }).caches = prevCaches;
     }
   });
+
+  it("namespaces caches.default by cacheVersion so new deployments bypass stale cache and ignore client __v", async () => {
+    const raw = readFileSync(WORKER_DIST, "utf8");
+    const loadWorker = async (cacheVersion: string): Promise<WorkerModule> => {
+      const cfg: WorkerConfig = { ...TEST_CFG, cacheVersion };
+      const injected = raw.replace("__WORKER_CFG_JSON__", JSON.stringify(cfg));
+      const dataUrl =
+        "data:text/javascript;base64," + Buffer.from(injected, "utf8").toString("base64");
+      return (await import(dataUrl)) as WorkerModule;
+    };
+
+    const workerV1 = await loadWorker("aaaa1111bbbb2222");
+    const workerV2 = await loadWorker("cccc3333dddd4444");
+
+    let bodyText = "<html><body>v1 without next link</body></html>";
+    const localEnv = {
+      ASSETS: {
+        async fetch(): Promise<Response> {
+          return new Response(bodyText, {
+            status: 200,
+            headers: { "Content-Type": "text/html; charset=utf-8" },
+          });
+        },
+      },
+    };
+
+    const cacheStore = new Map<string, Response>();
+    const prevCaches = (globalThis as { caches?: unknown }).caches;
+    const pending: Promise<unknown>[] = [];
+    const ctx = {
+      waitUntil(p: Promise<unknown>) {
+        pending.push(p);
+      },
+    };
+    (globalThis as { caches?: unknown }).caches = {
+      default: {
+        async match(req: RequestInfo | URL): Promise<Response | undefined> {
+          const url = req instanceof Request ? req.url : String(req);
+          const hit = cacheStore.get(url);
+          return hit ? hit.clone() : undefined;
+        },
+        async put(req: RequestInfo | URL, res: Response): Promise<void> {
+          const url = req instanceof Request ? req.url : String(req);
+          cacheStore.set(url, res.clone());
+        },
+      },
+    };
+
+    try {
+      // Populate caches.default from deployment v1
+      const r1 = await workerV1.default.fetch(
+        new Request("https://digest.example.com/daily/2026-12-06"),
+        localEnv,
+        ctx
+      );
+      await Promise.all(pending.splice(0));
+      expect(r1.headers.get("x-edge-cache")).toBe("MISS");
+      expect(await r1.text()).toContain("v1 without next link");
+      expect(
+        cacheStore.has("https://digest.example.com/daily/2026-12-06?__v=aaaa1111bbbb2222")
+      ).toBe(true);
+
+      // Simulate new deployment v2 with updated HTML sharing the same caches.default
+      bodyText = "<html><body>v2 with next link to 2026-12-07</body></html>";
+      const r2 = await workerV2.default.fetch(
+        new Request("https://digest.example.com/daily/2026-12-06"),
+        localEnv,
+        ctx
+      );
+      await Promise.all(pending.splice(0));
+      expect(r2.headers.get("x-edge-cache")).toBe("MISS");
+      expect(await r2.text()).toContain("v2 with next link to 2026-12-07");
+      expect(
+        cacheStore.has("https://digest.example.com/daily/2026-12-06?__v=cccc3333dddd4444")
+      ).toBe(true);
+
+      // Subsequent request on v2 hits v2 cache even if client passes spoofed __v
+      const r3 = await workerV2.default.fetch(
+        new Request("https://digest.example.com/daily/2026-12-06?__v=aaaa1111bbbb2222"),
+        localEnv,
+        ctx
+      );
+      expect(r3.headers.get("x-edge-cache")).toBe("HIT");
+      expect(await r3.text()).toContain("v2 with next link to 2026-12-07");
+    } finally {
+      (globalThis as { caches?: unknown }).caches = prevCaches;
+    }
+  });
 });
