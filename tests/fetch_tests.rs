@@ -75,8 +75,8 @@ fn fetch(root: &Path, args: &[&str]) -> std::process::Output {
 #[test]
 fn registry_schema_includes_all_sources_types_channels_and_kinds() {
     let (settings, entries) = parse_registry(include_str!("../fetch/sources.toml")).unwrap();
-    assert_eq!(entries.len(), 155);
-    assert_eq!(entries.iter().filter(|s| s.enabled).count(), 152);
+    assert_eq!(entries.len(), 208);
+    assert_eq!(entries.iter().filter(|s| s.enabled).count(), 204);
     assert_eq!(
         (settings.timeout, settings.workers, settings.summary_chars),
         (20, 24, 700)
@@ -1162,4 +1162,54 @@ url = "https://example.com/feed-day2"
         out3.is_empty(),
         "day 3 must not re-emit already rescued entries"
     );
+}
+
+#[tokio::test]
+async fn rss_falls_back_to_enclosure_url_when_link_and_http_guid_are_absent() {
+    let server = MockServer::start().await;
+    let podcast_rss = concat!(
+        r#"<rss version="2.0"><channel>"#,
+        r#"<item>"#,
+        r#"<title>Megaphone Episode Without Link</title>"#,
+        r#"<description>Podcast episode with UUID guid and enclosure URL.</description>"#,
+        r#"<pubDate>Thu, 15 Jan 2026 11:00:00 -0000</pubDate>"#,
+        r#"<guid isPermaLink="false">aa8b54e2-eea1-11f1-a330-4bb7827505b6</guid>"#,
+        r#"<enclosure url="https://example.com/audio/ep189.mp3" length="0" type="audio/mpeg"/>"#,
+        r#"</item>"#,
+        r#"<item>"#,
+        r#"<title>Episode With Both Enclosure And Link</title>"#,
+        r#"<enclosure url="https://example.com/audio/ep190.mp3" length="0" type="audio/mpeg"/>"#,
+        r#"<link>https://example.com/episodes/190</link>"#,
+        r#"<pubDate>Thu, 15 Jan 2026 12:00:00 +0000</pubDate>"#,
+        r#"</item>"#,
+        r#"</channel></rss>"#,
+    );
+    Mock::given(path("/podcast.rss"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(podcast_rss))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let (settings, specs) = parse_registry(
+        r#"
+[[source]]
+id = "pod_rss"
+name = "Podcast RSS"
+type = "rss"
+channel = "podcast"
+kind = "podcast"
+url = "https://example.com/podcast.rss"
+"#,
+    )
+    .unwrap();
+    let now = at("2026-01-16T00:15:00Z");
+    let win = compute_window(chrono_tz::UTC, now, false, true, None, None, None).unwrap();
+    let mut ctx =
+        SourceContext::new(win, &settings, Lang::En, FetchState::default()).with_github_token(None);
+    ctx.now = now;
+    ctx.http = ctx.http.with_fixture_origin(*server.address()).unwrap();
+    let out = fetch_source(&ctx, &specs[0]).await.unwrap();
+    assert_eq!(out.len(), 2);
+    assert_eq!(out[0].url, "https://example.com/audio/ep189.mp3");
+    assert_eq!(out[1].url, "https://example.com/episodes/190");
 }

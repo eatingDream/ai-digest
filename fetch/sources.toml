@@ -46,6 +46,14 @@ channel = "paper"
 kind = "paper"
 
 [[source]]
+id = "nature_mi"
+name = "Nature Machine Intelligence"
+type = "rss"
+url = "https://www.nature.com/natmachintell.rss"
+channel = "paper"
+kind = "paper"
+
+[[source]]
 id = "science"
 name = "Science (AI 相关)"
 type = "rss"
@@ -63,16 +71,17 @@ channel = "model"
 kind = "model"
 orgs = [
   "openai", "google", "meta-llama", "facebook", "microsoft", "nvidia", "apple", "amazon",
-  "mistralai", "xai-org", "Qwen", "deepseek-ai", "moonshotai", "zai-org", "THUDM", "MiniMaxAI",
+  "mistralai", "xai-org", "Qwen", "deepseek-ai", "moonshotai", "zai-org", "MiniMaxAI",
   "ByteDance-Seed", "ByteDance", "bytedance-research", "tencent", "baidu", "stepfun-ai",
   "internlm", "OpenGVLab", "allenai", "CohereLabs", "ibm-granite", "HuggingFaceTB",
-  "HuggingFaceH4", "togethercomputer", "ai21labs", "LiquidAI", "NousResearch", "PrimeIntellect",
-  "arcee-ai", "inclusionAI", "XiaomiMiMo", "meituan-longcat", "openbmb", "LGAI-EXAONE",
-  "upstage", "Salesforce", "ServiceNow-AI", "Zyphra", "black-forest-labs", "stabilityai",
-  "lerobot", "physical-intelligence", "sakana-ai", "kakaocorp", "swiss-ai", "tiiuae",
-  "rednote-hilab", "Kwai-Kolors", "jinaai", "BAAI", "PaddlePaddle",
-  "deepmind", "google-deepmind", "perplexity-ai", "cognitivecomputations", "Skywork",
-  "OpenMOSS", "antgroup", "Alibaba-NLP", "ZhipuAI", "01-ai",
+  "HuggingFaceH4", "HuggingFaceM4", "togethercomputer", "ai21labs", "LiquidAI", "NousResearch",
+  "PrimeIntellect", "arcee-ai", "inclusionAI", "XiaomiMiMo", "meituan-longcat", "openbmb",
+  "LGAI-EXAONE", "upstage", "Salesforce", "ServiceNow-AI", "Zyphra", "black-forest-labs",
+  "stabilityai", "lerobot", "physical-intelligence", "SakanaAI", "kakaocorp", "swiss-ai",
+  "tiiuae", "rednote-hilab", "Kwai-Kolors", "Kwaipilot", "jinaai", "BAAI", "PaddlePaddle",
+  "deepmind", "perplexity-ai", "dphn", "Skywork", "OpenMOSS-Team", "antgroup", "Alibaba-NLP",
+  "01-ai", "reflection", "Wan-AI", "Lightricks", "kyutai", "runwayml", "sand-ai",
+  "Motif-Technologies", "agibot-world", "RedHatAI", "Snowflake", "nari-labs",
 ]
 
 [[source]]
@@ -119,23 +128,35 @@ type = "github_releases"
 channel = "tooling"
 kind = "release"
 repos = [
-  "vllm-project/vllm", "sgl-project/sglang", "ggml-org/llama.cpp", "ollama/ollama",
-  "huggingface/transformers", "huggingface/trl", "huggingface/smolagents", "huggingface/lerobot",
-  "volcengine/verl", "OpenRLHF/OpenRLHF", "PrimeIntellect-ai/prime-rl", "NovaSky-AI/SkyRL",
-  "deepspeedai/DeepSpeed", "NVIDIA/Megatron-LM", "NVIDIA/TensorRT-LLM", "ai-dynamo/dynamo",
-  "NVIDIA/NeMo", "pytorch/pytorch", "pytorch/torchtitan", "jax-ml/jax", "triton-lang/triton",
-  "Dao-AILab/flash-attention", "unslothai/unsloth", "axolotl-ai-cloud/axolotl",
-  "ml-explore/mlx", "ml-explore/mlx-lm", "mlc-ai/mlc-llm", "exo-explore/exo",
-  "openai/codex", "openai/openai-agents-python", "anthropics/claude-code",
-  "anthropics/claude-agent-sdk-python", "google-gemini/gemini-cli", "sst/opencode",
-  "block/goose", "All-Hands-AI/OpenHands", "Aider-AI/aider", "cline/cline", "continuedev/continue",
-  "langchain-ai/langchain", "langchain-ai/langgraph", "crewAIInc/crewAI", "microsoft/autogen",
-  "modelcontextprotocol/modelcontextprotocol", "browser-use/browser-use",
+  "vllm-project/vllm", "vllm-project/vllm-omni", "vllm-project/aibrix", "sgl-project/sglang",
+  "ggml-org/llama.cpp", "ollama/ollama", "flashinfer-ai/flashinfer", "kvcache-ai/ktransformers",
+  "huggingface/transformers", "huggingface/trl", "huggingface/diffusers", "huggingface/peft",
+  "huggingface/smolagents", "huggingface/lerobot",
+  "verl-project/verl", "OpenRLHF/OpenRLHF", "PrimeIntellect-ai/prime-rl",
+  "PrimeIntellect-ai/verifiers", "skyrl-project/SkyRL",
+  "deepspeedai/DeepSpeed", "NVIDIA/Megatron-LM", "NVIDIA/TensorRT-LLM",
+  "NVIDIA/TensorRT-Model-Optimizer", "NVIDIA/cutlass", "ai-dynamo/dynamo",
+  "NVIDIA-NeMo/NeMo", "NVIDIA-NeMo/RL", "NVIDIA-NeMo/Gym", "NVIDIA-NeMo/Megatron-Bridge",
+  "pytorch/pytorch", "pytorch/torchtitan", "jax-ml/jax", "triton-lang/triton",
+  "tile-ai/tilelang", "Dao-AILab/flash-attention", "unslothai/unsloth",
+  "axolotl-ai-cloud/axolotl", "ml-explore/mlx", "ml-explore/mlx-lm", "Blaizzy/mlx-vlm",
+  "mlc-ai/mlc-llm", "exo-explore/exo",
+  "openai/codex", "openai/openai-agents-python", "openai/openai-python",
+  "anthropics/claude-code", "anthropics/claude-agent-sdk-python",
+  "anthropics/anthropic-sdk-python", "google-gemini/gemini-cli", "googleapis/python-genai",
+  "github/copilot-cli", "anomalyco/opencode", "aaif-goose/goose", "OpenHands/OpenHands",
+  "Aider-AI/aider", "cline/cline", "Kilo-Org/kilocode", "continuedev/continue",
+  "badlogic/pi-mono", "e2b-dev/e2b",
+  "langchain-ai/langchain", "langchain-ai/langgraph", "langchain-ai/deepagents",
+  "crewAIInc/crewAI", "microsoft/agent-framework", "vercel/ai", "BerriAI/litellm",
+  "modelcontextprotocol/modelcontextprotocol", "modelcontextprotocol/python-sdk",
+  "modelcontextprotocol/typescript-sdk", "browser-use/browser-use",
   "EleutherAI/lm-evaluation-harness", "UKGovernmentBEIS/inspect_ai", "SWE-bench/SWE-bench",
-  "laude-institute/terminal-bench", "open-webui/open-webui", "comfyanonymous/ComfyUI",
+  "harbor-framework/harbor", "harbor-framework/terminal-bench",
+  "open-webui/open-webui", "Comfy-Org/ComfyUI",
   "ray-project/ray", "skypilot-org/skypilot", "LMCache/LMCache", "kvcache-ai/Mooncake",
   "deepseek-ai/DeepEP", "deepseek-ai/3FS", "QwenLM/Qwen-Agent", "QwenLM/qwen-code",
-  "MoonshotAI/kimi-cli", "microsoft/BitNet", "google/adk-python", "pydantic/pydantic-ai",
+  "MoonshotAI/kimi-code", "microsoft/BitNet", "google/adk-python", "pydantic/pydantic-ai",
   "run-llama/llama_index", "mem0ai/mem0", "letta-ai/letta", "stanfordnlp/dspy",
 ]
 
@@ -151,6 +172,10 @@ orgs = [
   "meta-llama", "NVlabs", "apple", "mistralai", "xai-org", "huggingface", "allenai",
   "Tencent-Hunyuan", "stepfun-ai", "THUDM", "OpenBMB", "InternLM", "SakanaAI",
   "thinking-machines-lab", "PrimeIntellect-ai", "NVIDIA-NeMo", "microsoft",
+  "verl-project", "skyrl-project", "harbor-framework", "flashinfer-ai", "vllm-project",
+  "sgl-project", "black-forest-labs", "Physical-Intelligence", "modelcontextprotocol",
+  "OpenHands", "anomalyco", "FlagOpen", "Wan-Video", "XiaomiMiMo", "meituan-longcat",
+  "inclusionAI", "OpenMOSS", "Liquid4All", "NousResearch", "runwayml", "kyutai-labs",
 ]
 
 [[source]]
@@ -474,6 +499,58 @@ channel = "research_blog"
 kind = "essay"
 
 [[source]]
+id = "ai_futures"
+name = "AI Futures Project"
+type = "rss"
+url = "https://blog.ai-futures.org/feed"
+channel = "research_blog"
+kind = "essay"
+
+[[source]]
+id = "redwood_research"
+name = "Redwood Research blog"
+type = "rss"
+url = "https://blog.redwoodresearch.org/feed"
+channel = "research_blog"
+kind = "essay"
+
+[[source]]
+id = "apollo_research"
+name = "Apollo Research blog"
+type = "html_links"
+url = "https://www.apolloresearch.ai/blog/"
+pattern = '^/blog/[a-z0-9-]+/?$'
+channel = "research_blog"
+kind = "essay"
+
+[[source]]
+id = "arcprize"
+name = "ARC Prize blog"
+type = "html_links"
+url = "https://arcprize.org/blog"
+pattern = '^/blog/[a-z0-9-]+/?$'
+channel = "research_blog"
+kind = "essay"
+
+[[source]]
+id = "artificial_analysis"
+name = "Artificial Analysis"
+type = "html_links"
+url = "https://artificialanalysis.ai/articles"
+pattern = '^/articles/[a-z0-9-]+/?$'
+channel = "research_blog"
+kind = "essay"
+
+[[source]]
+id = "lmarena_blog"
+name = "LMArena blog"
+type = "html_links"
+url = "https://arena.ai/blog"
+pattern = '^/blog/[a-z0-9-]+/?$'
+channel = "research_blog"
+kind = "essay"
+
+[[source]]
 id = "figure"
 name = "Figure AI news"
 type = "html_links"
@@ -491,14 +568,121 @@ pattern = '^/blog/[a-z0-9-]+$'
 channel = "lab"
 kind = "lab_post"
 
+[[source]]
+id = "qwen_blog"
+name = "Qwen Research blog"
+type = "rss"
+url = "https://qwen.ai/research/rss"
+channel = "lab"
+kind = "lab_post"
+
+[[source]]
+id = "kimi_blog"
+name = "Kimi / Moonshot Research blog"
+type = "html_links"
+url = "https://www.kimi.com/en/blog"
+pattern = '^/en/blog/[a-z0-9-]+/?$'
+channel = "lab"
+kind = "lab_post"
+
+[[source]]
+id = "primeintellect"
+name = "Prime Intellect blog"
+type = "html_links"
+url = "https://www.primeintellect.ai/blog"
+pattern = '^/blog/[a-z0-9-]+/?$'
+channel = "lab"
+kind = "lab_post"
+
+[[source]]
+id = "reflection_ai"
+name = "Reflection AI blog"
+type = "html_links"
+url = "https://reflection.ai/blog"
+pattern = '^(?:https?://reflection\.ai)?/blog/[a-z0-9-]+/?$'
+channel = "lab"
+kind = "lab_post"
+
+[[source]]
+id = "worldlabs"
+name = "World Labs blog"
+type = "html_links"
+url = "https://worldlabs.ai/blog"
+pattern = '^/blog/[A-Za-z0-9-]+(?:\.[0-9]+[A-Za-z0-9-]*)*/?$'
+channel = "lab"
+kind = "lab_post"
+
+[[source]]
+id = "black_forest_labs"
+name = "Black Forest Labs"
+type = "html_links"
+url = "https://bfl.ai/blog"
+pattern = '^/(?:announcements|blog)/[a-z0-9-]+/?$'
+channel = "lab"
+kind = "lab_post"
+
+[[source]]
+id = "runway_research"
+name = "Runway Research"
+type = "html_links"
+url = "https://runway.com/research"
+pattern = '^(?:https://runway(?:ml)?\.com)?/research/[A-Za-z0-9-]+(?:\.[0-9]+[A-Za-z0-9-]*)*/?$'
+exclude = '^/research/publications/?$'
+channel = "lab"
+kind = "lab_post"
+
+[[source]]
+id = "elevenlabs"
+name = "ElevenLabs Research"
+type = "html_links"
+url = "https://elevenlabs.io/blog/category/research"
+pattern = '^/blog/[a-z0-9-]+$'
+channel = "lab"
+kind = "lab_post"
+
+[[source]]
+id = "cartesia"
+name = "Cartesia blog"
+type = "html_links"
+url = "https://www.cartesia.ai/blog"
+pattern = '^/blog/[A-Za-z0-9-]+(?:\.[0-9]+[A-Za-z0-9-]*)*/?$'
+channel = "lab"
+kind = "lab_post"
+
+[[source]]
+id = "google_cloud_ai"
+name = "Google Cloud blog · AI & ML"
+type = "rss"
+url = "https://cloudblog.withgoogle.com/products/ai-machine-learning/rss/"
+channel = "lab"
+kind = "lab_post"
+
+[[source]]
+id = "cmu_ml"
+name = "ML@CMU blog"
+type = "rss"
+url = "https://blog.ml.cmu.edu/feed/"
+channel = "lab"
+kind = "lab_post"
+
 # ───────────────────────── 工具 / 产品官方博客 ─────────────────────────
 [[source]]
 id = "cursor"
-name = "Cursor blog/changelog"
-type = "rss"
-url = "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_cursor.xml"
+name = "Cursor blog"
+type = "html_links"
+url = "https://cursor.com/blog"
+pattern = '^/blog/[a-z0-9-]+/?$'
 channel = "tooling"
 kind = "lab_post"
+
+[[source]]
+id = "cursor_changelog"
+name = "Cursor Changelog"
+type = "html_links"
+url = "https://cursor.com/changelog"
+pattern = '^/changelog/[a-z0-9.-]+/?$'
+channel = "tooling"
+kind = "release"
 
 [[source]]
 id = "windsurf"
@@ -512,7 +696,7 @@ kind = "lab_post"
 id = "ollama_blog"
 name = "Ollama blog"
 type = "rss"
-url = "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_ollama.xml"
+url = "https://ollama.com/blog/rss.xml"
 channel = "tooling"
 kind = "lab_post"
 
@@ -569,6 +753,56 @@ id = "zed"
 name = "Zed blog"
 type = "rss"
 url = "https://zed.dev/blog.rss"
+channel = "tooling"
+kind = "lab_post"
+filter = "ai"
+
+[[source]]
+id = "mcp_blog"
+name = "Model Context Protocol blog"
+type = "rss"
+url = "https://blog.modelcontextprotocol.io/index.xml"
+channel = "tooling"
+kind = "lab_post"
+
+[[source]]
+id = "amp_news"
+name = "Amp (Sourcegraph) news"
+type = "rss"
+url = "https://ampcode.com/news.rss"
+channel = "tooling"
+kind = "lab_post"
+
+[[source]]
+id = "cline_blog"
+name = "Cline blog"
+type = "rss"
+url = "https://cline.ghost.io/rss/"
+channel = "tooling"
+kind = "lab_post"
+
+[[source]]
+id = "factory_news"
+name = "Factory News"
+type = "rss"
+url = "https://factory.com/news/rss"
+channel = "tooling"
+kind = "lab_post"
+
+[[source]]
+id = "openhands_blog"
+name = "OpenHands blog"
+type = "html_links"
+url = "https://www.openhands.dev/blog"
+pattern = '^/blog/[A-Za-z0-9-]+(?:\.[0-9]+[A-Za-z0-9-]*)*/?$'
+channel = "tooling"
+kind = "lab_post"
+
+[[source]]
+id = "vercel_blog"
+name = "Vercel blog（AI 相关）"
+type = "rss"
+url = "https://vercel.com/atom"
 channel = "tooling"
 kind = "lab_post"
 filter = "ai"
@@ -862,6 +1096,38 @@ channel = "newsletter"
 kind = "essay"
 filter = "ai"
 
+[[source]]
+id = "kexue_fm"
+name = "科学空间（苏剑林）"
+type = "rss"
+url = "https://kexue.fm/feed"
+channel = "research_blog"
+kind = "essay"
+
+[[source]]
+id = "turingpost"
+name = "Turing Post"
+type = "rss"
+url = "https://www.turingpost.com/feed"
+channel = "newsletter"
+kind = "essay"
+
+[[source]]
+id = "dair_ml_papers"
+name = "DAIR.AI · ML Papers of the Week"
+type = "rss"
+url = "https://nlp.elvissaravia.com/feed"
+channel = "newsletter"
+kind = "essay"
+
+[[source]]
+id = "miles_brundage"
+name = "Miles Brundage（AI Policy）"
+type = "rss"
+url = "https://milesbrundage.substack.com/feed"
+channel = "policy"
+kind = "essay"
+
 # ───────────────────────── 播客 / 视频 ─────────────────────────
 [[source]]
 id = "latentspace_pod"
@@ -933,6 +1199,55 @@ id = "yt_yannic"
 name = "YouTube · Yannic Kilcher"
 type = "rss"
 url = "https://www.youtube.com/feeds/videos.xml?channel_id=UCZHmQk67mSJgfCCTn7xBfew"
+channel = "podcast"
+kind = "video"
+
+[[source]]
+id = "training_data_pod"
+name = "Training Data (Sequoia)"
+type = "rss"
+url = "https://feeds.megaphone.fm/trainingdata"
+channel = "podcast"
+kind = "podcast"
+
+[[source]]
+id = "guigu101_pod"
+name = "硅谷101 播客（AI 相关）"
+type = "rss"
+url = "https://feeds.fireside.fm/sv101/rss"
+channel = "podcast"
+kind = "podcast"
+filter = "ai"
+
+[[source]]
+id = "yt_openai"
+name = "YouTube · OpenAI"
+type = "rss"
+url = "https://www.youtube.com/feeds/videos.xml?channel_id=UCXZCJLdBC09xxGZ6gcdrc6A"
+channel = "podcast"
+kind = "video"
+
+[[source]]
+id = "yt_mlst"
+name = "YouTube · Machine Learning Street Talk"
+type = "rss"
+url = "https://www.youtube.com/feeds/videos.xml?channel_id=UCMLtBahI5DMrt0NPvDSoIRQ"
+channel = "podcast"
+kind = "video"
+
+[[source]]
+id = "yt_gpumode"
+name = "YouTube · GPU MODE"
+type = "rss"
+url = "https://www.youtube.com/feeds/videos.xml?channel_id=UCJgIbYl6C5no72a0NUAPcTA"
+channel = "podcast"
+kind = "video"
+
+[[source]]
+id = "yt_ai_engineer"
+name = "YouTube · AI Engineer"
+type = "rss"
+url = "https://www.youtube.com/feeds/videos.xml?channel_id=UCLKPca3kwwd-B59HNr-_lvA"
 channel = "podcast"
 kind = "video"
 
@@ -1139,6 +1454,14 @@ channel = "news"
 kind = "news"
 filter = "ai"
 
+[[source]]
+id = "theregister_ai"
+name = "The Register · AI & ML"
+type = "rss"
+url = "https://www.theregister.com/software/ai_ml/headlines.atom"
+channel = "news"
+kind = "news"
+
 # ───────────────────────── 芯片 / 算力 / 基础设施 ─────────────────────────
 [[source]]
 id = "nextplatform"
@@ -1153,6 +1476,15 @@ id = "hpcwire"
 name = "HPCwire"
 type = "rss"
 url = "https://www.hpcwire.com/feed/"
+channel = "chips_infra"
+kind = "news"
+enabled = false   # 2026-12-01 起受 Cloudflare 质询拦截（HTTP 403 challenge），FeedBurner 同步冻结；由 TOP500 / The Register / SemiEngineering / Phoronix 等补位
+
+[[source]]
+id = "top500"
+name = "TOP500 Supercomputing News"
+type = "rss"
+url = "https://www.top500.org/news/feed/"
 channel = "chips_infra"
 kind = "news"
 
@@ -1190,6 +1522,15 @@ channel = "chips_infra"
 kind = "news"
 
 [[source]]
+id = "semiengineering"
+name = "Semiconductor Engineering"
+type = "rss"
+url = "https://semiengineering.com/feed/"
+channel = "chips_infra"
+kind = "news"
+filter = "ai"
+
+[[source]]
 id = "digitimes"
 name = "DIGITIMES"
 type = "rss"
@@ -1213,6 +1554,92 @@ type = "rss"
 url = "https://www.fabricatedknowledge.com/feed"
 channel = "chips_infra"
 kind = "essay"
+
+[[source]]
+id = "morethanmoore"
+name = "More Than Moore (Ian Cutress)"
+type = "rss"
+url = "https://morethanmoore.substack.com/feed"
+channel = "chips_infra"
+kind = "essay"
+
+[[source]]
+id = "irrationalanalysis"
+name = "Irrational Analysis"
+type = "rss"
+url = "https://irrationalanalysis.substack.com/feed"
+channel = "chips_infra"
+kind = "essay"
+
+[[source]]
+id = "theregister_cloud"
+name = "The Register · Cloud & Datacenters"
+type = "rss"
+url = "https://www.theregister.com/off_prem/headlines.atom"
+channel = "chips_infra"
+kind = "news"
+filter = "ai"
+
+[[source]]
+id = "theregister_systems"
+name = "The Register · Systems & Chips"
+type = "rss"
+url = "https://www.theregister.com/on_prem/systems/headlines.atom"
+channel = "chips_infra"
+kind = "news"
+filter = "ai"
+
+[[source]]
+id = "phoronix"
+name = "Phoronix（AI/GPU/内核）"
+type = "rss"
+url = "https://www.phoronix.com/rss.php"
+channel = "chips_infra"
+kind = "news"
+filter = "ai"
+
+[[source]]
+id = "modular"
+name = "Modular blog"
+type = "rss"
+url = "https://www.modular.com/blog/rss.xml"
+channel = "chips_infra"
+kind = "lab_post"
+
+[[source]]
+id = "modal"
+name = "Modal blog"
+type = "rss"
+url = "https://modal.com/blog/atom.xml"
+channel = "chips_infra"
+kind = "lab_post"
+
+[[source]]
+id = "cerebras"
+name = "Cerebras blog"
+type = "html_links"
+url = "https://www.cerebras.ai/blog"
+pattern = '^/blog/[A-Za-z0-9-]+(?:\.[0-9]+[A-Za-z0-9-]*)*/?$'
+channel = "chips_infra"
+kind = "lab_post"
+
+[[source]]
+id = "fireworks"
+name = "Fireworks AI blog"
+type = "html_links"
+url = "https://fireworks.ai/blog"
+pattern = '^/(?:blog|research)/[A-Za-z0-9-]+(?:\.[0-9]+[A-Za-z0-9-]*)*/?$'
+channel = "chips_infra"
+kind = "lab_post"
+
+[[source]]
+id = "baseten"
+name = "Baseten blog"
+type = "html_links"
+url = "https://www.baseten.co/blog/"
+pattern = '^/blog/[a-z0-9-]+/?$'
+channel = "chips_infra"
+kind = "lab_post"
 
 # ───────────────────────── 中文 ─────────────────────────
 [[source]]
@@ -1287,6 +1714,15 @@ kind = "news"
 filter = "ai"
 
 [[source]]
+id = "solidot"
+name = "Solidot（AI 相关）"
+type = "rss"
+url = "https://www.solidot.org/index.rss"
+channel = "news_zh"
+kind = "news"
+filter = "ai"
+
+[[source]]
 id = "cac"
 name = "国家网信办（AI/算法相关）"
 type = "html_links"
@@ -1348,6 +1784,41 @@ url = "https://cset.georgetown.edu/feed/"
 channel = "policy"
 kind = "policy"
 
+[[source]]
+id = "govai"
+name = "Centre for the Governance of AI"
+type = "rss"
+url = "https://www.governance.ai/post/rss.xml"
+channel = "policy"
+kind = "essay"
+
+[[source]]
+id = "techpolicy_press"
+name = "Tech Policy Press（AI 相关）"
+type = "rss"
+url = "https://www.techpolicy.press/rss/feed.xml"
+channel = "policy"
+kind = "policy"
+filter = "ai"
+
+[[source]]
+id = "gao_reports"
+name = "US GAO Reports（AI 相关）"
+type = "rss"
+url = "https://www.gao.gov/rss/reports.xml"
+channel = "policy"
+kind = "policy"
+filter = "ai"
+
+[[source]]
+id = "gov_ca"
+name = "California Governor Newsroom（AI 相关）"
+type = "rss"
+url = "https://www.gov.ca.gov/feed/"
+channel = "policy"
+kind = "policy"
+filter = "ai"
+
 # ───────────────────────── 社区讨论 ─────────────────────────
 [[source]]
 id = "hn"
@@ -1374,17 +1845,17 @@ url = "https://lobste.rs/t/ai.rss"
 channel = "community"
 kind = "discussion"
 
-# ───────────────────────── 已验证不可用（2026-11-15）─────────────────────────
+# ───────────────────────── 已验证不可用（2026-11-15 / 2026-12-07 复核）─────────────────────────
 # ai.meta.com/blog/rss/ → 400（改用 html_links）
 # cohere.com/blog/rss.xml → 空 / txt.cohere.com SSL 错误（改用 html_links）
-# qwenlm.github.io/blog/index.xml → 停更于 2025-09；qwen.ai/research 为 JS 渲染 → Qwen 靠 HF org + GitHub QwenLM + X
+# qwenlm.github.io/blog/index.xml → 停更于 2025-09（2026-12-07 起改用官方 RSS qwen.ai/research/rss）
 # seed.bytedance.com/en/blog → JS 渲染，无链接 → 靠 HF ByteDance-Seed + GitHub + X
-# moonshotai.github.io → 空壳 → 靠 HF moonshotai + GitHub MoonshotAI + X
+# moonshotai.github.io → 空壳（2026-12-07 起改用官方 kimi.com/en/blog html_links + HF + GitHub + X）
 # z.ai/blog → 404 → 靠 HF zai-org + GitHub zai-org + X
 # Olshansk feed_xainews.xml → 停在 2026-09（改用 x.ai/news html_links）；feed_meta_ai.xml 停在 2026-07
-# Olshansk feed_thinkingmachines.xml / feed_claude_code_changelog.xml → 404
+# Olshansk feed_thinkingmachines.xml / feed_claude_code_changelog.xml → 404；feed_cursor.xml / feed_ollama.xml → 改官网直连
 # pytorch.org/feed.xml OK 但与 /blog/feed/ 重复；blog.vllm.ai/feed* → 404（改 vllm.ai/blog/rss.xml）
-# lmsys.org/rss.xml、/blog/rss.xml → 404，/blog 为 JS 渲染
+# lmsys.org/rss.xml、/blog/rss.xml → 404，/blog 为 JS 渲染（LMArena 已改用 arena.ai/blog html_links）
 # thinkingmachines.ai/blog/index.xml → 404（改 html_links）
 # alignment.anthropic.com/feed.xml、alignment.openai.com/feed.xml → 404（改 html_links）
 # www.anthropic.com/rss.xml → 404（用 Olshansk 镜像 + 官网 html_links）
@@ -1394,12 +1865,15 @@ kind = "discussion"
 # hazyresearch rss → 404；hai.stanford.edu rss → 空；crfm.stanford.edu 停更 2026-05
 # jiqizhixin.com rss/rss.xml → 空；首页为 JS 渲染；rsshub.app → 403 → 机器之心靠 X 与量子位等替代
 # huxiu.com rss → 超时；36kr.com/feed（无 www）→ 空（改 www.36kr.com/feed）
-# axios → 403；lawfaremedia → 403；governance.ai/feed → 404；techpolicy.press rss/feed → 空
+# axios → 403；lawfaremedia → 403；governance.ai/feed → 404（已改为 governance.ai/post/rss.xml）
+# techpolicy.press/rss → 空（已改为 techpolicy.press/rss/feed.xml）
 # whitehouse.gov/feed → 404；aisi.gov.uk/rss.xml → 404；brookings/rand AI feed → 空
 # paperswithcode.com → 已停止（并入 HF Papers），不再使用
 # huggingface.co/papers/rss → 401（用 API）；trendforce feed → 404；anandtech → 已停刊
-# modal/baseten/fireworks/cerebras/groq/factory/figure blog rss → 404/SSL（Figure 改 html_links）
-# physicalintelligence.company → 429（反爬）；venturebeat → 间歇 429（保留，失败会记日志）
-# simplecast Ql1Gty9N（MLST）→ 404；transistor cognitive-revolution → 404（改 megaphone）
+# hpcwire.com/feed/、enterpriseai.news/feed/、bigdatawire.com/feed/ → Cloudflare challenge 403（2026-12-01 起），FeedBurner 同步冻结
+# insidehpc.com/feed/ → TLS handshake failure
+# modal/factory rss 已发现官方直连（modal.com/blog/atom.xml、factory.com/news/rss）；baseten/fireworks/cerebras/figure 改 html_links；groq rss → 404/SSL
+# physicalintelligence.company → 429（反爬）；venturebeat → Vercel Security 429（已禁用）
+# simplecast Ql1Gty9N（MLST）→ 404（改用 YouTube Atom）；transistor cognitive-revolution → 404（改 megaphone）
 # semianalysis.com/feed → 停更于 2025-09（改 newsletter.semianalysis.com/feed）
 # ruder.io / nlpnewsletter / jalammar / thegradient / helentoner / fast.ai → 长期停更，未收

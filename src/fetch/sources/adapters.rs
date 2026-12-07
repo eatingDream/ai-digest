@@ -220,6 +220,7 @@ async fn feed(ctx: &SourceContext, source: &SourceSpec, reddit: bool) -> Result<
 struct FeedEntry<'a> {
     title: &'a str,
     link: &'a str,
+    enclosure: &'a str,
     summary: &'a str,
     date: Option<DateTime<FixedOffset>>,
     authors: Vec<String>,
@@ -247,6 +248,12 @@ fn feed_entries(doc: &Document) -> Vec<FeedEntry<'_>> {
                     "guid" if entry.link.is_empty() && text.starts_with("http") => {
                         entry.link = text
                     }
+                    "enclosure" if entry.enclosure.is_empty() => {
+                        let url = e.attr("url").trim();
+                        if !url.is_empty() {
+                            entry.enclosure = url;
+                        }
+                    }
                     "description" | "summary" | "encoded" | "content"
                         if entry.summary.is_empty() =>
                     {
@@ -269,6 +276,9 @@ fn feed_entries(doc: &Document) -> Vec<FeedEntry<'_>> {
                     }
                     _ => {}
                 }
+            }
+            if entry.link.is_empty() {
+                entry.link = entry.enclosure;
             }
             entry
         })
