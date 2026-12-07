@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 The project uses [Semantic Versioning](https://semver.org/) and updates this file automatically via [Release Please](https://github.com/googleapis/release-please) from Conventional Commits.
 
+## [1.6.2](https://github.com/eatingDream/ai-digest/compare/v1.6.1...v1.6.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **geo:** strip Vary Accept from static sitemap, feed, and discovery headers ([#105](https://github.com/eatingDream/ai-digest/issues/105)) ([395df43](https://github.com/eatingDream/ai-digest/commit/395df43b5d523ba8f613775cb23851d146e980cd))
+
 ## [1.6.1](https://github.com/eatingDream/ai-digest/compare/v1.6.0...v1.6.1) (2026-12-07)
 
 
