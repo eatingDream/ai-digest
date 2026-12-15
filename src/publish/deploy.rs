@@ -1,6 +1,7 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
     env, fs,
+    future::Future,
     io::Read as _,
     path::{Path, PathBuf},
     process::Stdio,
@@ -37,6 +38,13 @@ const MAX_UPLOAD_BATCH_BYTES: usize = 40 * 1024 * 1024;
 const MAX_PAGES_ASSET_BYTES: usize = 25 * 1024 * 1024;
 const INDEXNOW_DEFAULT_ENDPOINT: &str = "https://api.indexnow.org/indexnow";
 pub(super) const INDEXNOW_MAX_URLS: usize = 10_000;
+const LIVE_VERIFY_INITIAL_SETTLE: Duration = Duration::from_secs(6);
+const LIVE_VERIFY_BACKOFF: [Duration; 4] = [
+    Duration::from_secs(5),
+    Duration::from_secs(8),
+    Duration::from_secs(12),
+    Duration::from_secs(18),
+];
 
 pub(super) fn token() -> Result<Option<String>> {
     if let Some(token) = env::var("CLOUDFLARE_API_TOKEN")
@@ -690,27 +698,58 @@ pub(super) async fn verify_live(
         geo::site_origin(&ctx.config.domain)
     };
     let base = Url::parse(&host)?;
-    let mut last = anyhow!("live verification did not start");
     let priority = (!changed.is_empty()).then_some(changed);
-    const BACKOFF_SECS: [u64; 4] = [3, 5, 8, 12];
-    for attempt in 1..=5 {
-        match verify::verify_url_base_prioritized(
-            &ctx.paths,
-            &base,
-            ctx.config.encrypt,
-            password,
-            priority,
-        )
-        .await
-        {
+    verify_live_with_retry(
+        LIVE_VERIFY_INITIAL_SETTLE,
+        &LIVE_VERIFY_BACKOFF,
+        log,
+        |_attempt| {
+            verify::verify_url_base_prioritized(
+                &ctx.paths,
+                &base,
+                ctx.config.encrypt,
+                password,
+                priority,
+            )
+        },
+        tokio::time::sleep,
+    )
+    .await
+}
+
+async fn verify_live_with_retry<Probe, ProbeFut, Sleep, SleepFut>(
+    initial_settle: Duration,
+    backoff: &[Duration],
+    log: &mut Trace,
+    mut probe: Probe,
+    mut sleep: Sleep,
+) -> Result<usize>
+where
+    Probe: FnMut(usize) -> ProbeFut,
+    ProbeFut: Future<Output = Result<usize>>,
+    Sleep: FnMut(Duration) -> SleepFut,
+    SleepFut: Future<Output = ()>,
+{
+    if !initial_settle.is_zero() {
+        log.detail(format!(
+            "live verify: waiting {initial_settle:?} for edge propagation"
+        ))?;
+        sleep(initial_settle).await;
+    }
+    let total_attempts = backoff.len() + 1;
+    let mut last = anyhow!("live verification did not start");
+    for attempt in 1..=total_attempts {
+        match probe(attempt).await {
             Ok(count) => return Ok(count),
             Err(e) => {
                 log.detail(format!("live verify attempt {attempt}: {e:#}"))?;
                 last = e;
             }
         }
-        if let Some(&secs) = BACKOFF_SECS.get(attempt - 1) {
-            tokio::time::sleep(Duration::from_secs(secs)).await;
+        if let Some(&delay) = backoff.get(attempt - 1) {
+            if !delay.is_zero() {
+                sleep(delay).await;
+            }
         }
     }
     Err(last).context("live verification failed")
@@ -765,6 +804,207 @@ mod upload_tests {
         assert!(
             !msg.contains(secret_token) && !msg.contains("?token="),
             "IndexNow transport error must not leak endpoint URL/query: {msg}"
+        );
+    }
+}
+
+#[cfg(test)]
+mod live_verify_tests {
+    use std::{
+        cell::RefCell,
+        io::{Seek as _, SeekFrom},
+    };
+
+    use super::*;
+
+    fn test_trace() -> Trace {
+        Trace {
+            file: Some(tempfile::tempfile().unwrap()),
+            verbose: false,
+        }
+    }
+
+    fn read_trace(log: &mut Trace) -> String {
+        let file = log.file.as_mut().unwrap();
+        file.seek(SeekFrom::Start(0)).unwrap();
+        let mut out = String::new();
+        file.read_to_string(&mut out).unwrap();
+        out
+    }
+
+    #[test]
+    fn live_verify_schedule_has_initial_settle_and_widened_propagation_window() {
+        assert_eq!(LIVE_VERIFY_INITIAL_SETTLE, Duration::from_secs(6));
+        assert_eq!(
+            LIVE_VERIFY_BACKOFF,
+            [
+                Duration::from_secs(5),
+                Duration::from_secs(8),
+                Duration::from_secs(12),
+                Duration::from_secs(18),
+            ]
+        );
+        assert_eq!(LIVE_VERIFY_BACKOFF.len() + 1, 5);
+        assert!(LIVE_VERIFY_BACKOFF.windows(2).all(|w| w[0] < w[1]));
+        let total_window =
+            LIVE_VERIFY_INITIAL_SETTLE + LIVE_VERIFY_BACKOFF.iter().copied().sum::<Duration>();
+        assert_eq!(total_window, Duration::from_secs(49));
+    }
+
+    #[tokio::test]
+    async fn live_verify_waits_initial_settle_before_first_attempt() {
+        let mut log = test_trace();
+        let events = RefCell::new(Vec::new());
+
+        let count = verify_live_with_retry(
+            LIVE_VERIFY_INITIAL_SETTLE,
+            &LIVE_VERIFY_BACKOFF,
+            &mut log,
+            |attempt| {
+                events.borrow_mut().push(format!("probe:{attempt}"));
+                async { Ok(12) }
+            },
+            |delay| {
+                events.borrow_mut().push(format!("sleep:{delay:?}"));
+                async {}
+            },
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(count, 12);
+        assert_eq!(*events.borrow(), vec!["sleep:6s", "probe:1"]);
+        let trace = read_trace(&mut log);
+        assert!(
+            trace.contains("live verify: waiting 6s for edge propagation"),
+            "missing settle trace line: {trace}"
+        );
+    }
+
+    #[tokio::test]
+    async fn live_verify_retries_with_widened_backoff_until_success() {
+        let mut log = test_trace();
+        let events = RefCell::new(Vec::new());
+
+        let count = verify_live_with_retry(
+            LIVE_VERIFY_INITIAL_SETTLE,
+            &LIVE_VERIFY_BACKOFF,
+            &mut log,
+            |attempt| {
+                events.borrow_mut().push(format!("probe:{attempt}"));
+                async move {
+                    if attempt < 4 {
+                        Err(anyhow!("stale edge cache on attempt {attempt}"))
+                    } else {
+                        Ok(7)
+                    }
+                }
+            },
+            |delay| {
+                events.borrow_mut().push(format!("sleep:{delay:?}"));
+                async {}
+            },
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(count, 7);
+        assert_eq!(
+            *events.borrow(),
+            vec![
+                "sleep:6s",
+                "probe:1",
+                "sleep:5s",
+                "probe:2",
+                "sleep:8s",
+                "probe:3",
+                "sleep:12s",
+                "probe:4",
+            ]
+        );
+        let trace = read_trace(&mut log);
+        assert!(trace.contains("live verify attempt 1: stale edge cache on attempt 1"));
+        assert!(trace.contains("live verify attempt 3: stale edge cache on attempt 3"));
+        assert!(!trace.contains("live verify attempt 4:"));
+    }
+
+    #[tokio::test]
+    async fn live_verify_exhausts_attempts_without_trailing_sleep() {
+        let mut log = test_trace();
+        let events = RefCell::new(Vec::new());
+
+        let err = verify_live_with_retry(
+            LIVE_VERIFY_INITIAL_SETTLE,
+            &LIVE_VERIFY_BACKOFF,
+            &mut log,
+            |attempt| {
+                events.borrow_mut().push(format!("probe:{attempt}"));
+                async move { Err(anyhow!("edge returned 404 on attempt {attempt}")) }
+            },
+            |delay| {
+                events.borrow_mut().push(format!("sleep:{delay:?}"));
+                async {}
+            },
+        )
+        .await
+        .unwrap_err();
+
+        assert_eq!(
+            *events.borrow(),
+            vec![
+                "sleep:6s",
+                "probe:1",
+                "sleep:5s",
+                "probe:2",
+                "sleep:8s",
+                "probe:3",
+                "sleep:12s",
+                "probe:4",
+                "sleep:18s",
+                "probe:5",
+            ]
+        );
+        let rendered = format!("{err:#}");
+        assert!(
+            rendered.contains("live verification failed")
+                && rendered.contains("edge returned 404 on attempt 5"),
+            "unexpected error chain: {rendered}"
+        );
+    }
+
+    #[tokio::test]
+    async fn live_verify_skips_initial_sleep_when_zero() {
+        let mut log = test_trace();
+        let events = RefCell::new(Vec::new());
+
+        let count = verify_live_with_retry(
+            Duration::ZERO,
+            &[Duration::from_secs(2)],
+            &mut log,
+            |attempt| {
+                events.borrow_mut().push(format!("probe:{attempt}"));
+                async move {
+                    if attempt == 1 {
+                        Err(anyhow!("transient 404"))
+                    } else {
+                        Ok(3)
+                    }
+                }
+            },
+            |delay| {
+                events.borrow_mut().push(format!("sleep:{delay:?}"));
+                async {}
+            },
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(count, 3);
+        assert_eq!(*events.borrow(), vec!["probe:1", "sleep:2s", "probe:2"]);
+        let trace = read_trace(&mut log);
+        assert!(
+            !trace.contains("waiting"),
+            "zero initial settle must not log a wait: {trace}"
         );
     }
 }
