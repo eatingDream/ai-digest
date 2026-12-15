@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 The project uses [Semantic Versioning](https://semver.org/) and updates this file automatically via [Release Please](https://github.com/googleapis/release-please) from Conventional Commits.
 
+## [1.6.4](https://github.com/eatingDream/ai-digest/compare/v1.6.3...v1.6.4) (2026-12-15)
+
+
+### Bug Fixes
+
+* **publish:** wait for pages edge propagation before live verify ([#111](https://github.com/eatingDream/ai-digest/issues/111)) ([43ba9f9](https://github.com/eatingDream/ai-digest/commit/43ba9f9339e4817bf452b4c3ac8517bed76d8685))
+
 ## [1.6.3](https://github.com/eatingDream/ai-digest/compare/v1.6.2...v1.6.3) (2026-12-07)
 
 
