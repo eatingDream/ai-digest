@@ -1,9 +1,9 @@
 # 第三方声明 / Third-party notices
 
-本仓库自有代码的许可见 `LICENSE`（MIT）。该许可**不会**改变下列第三方材料各自的许可条款；
+本仓库自有代码的许可见 `LICENSE`（MITNC-1.0）。该许可**不会**改变下列第三方材料各自的许可条款；
 这些材料仍按其原许可使用和再分发。
 
-The license in `LICENSE` (MIT) covers this repository's own code only. It does not
+The license in `LICENSE` (MITNC-1.0) covers this repository's own code only. It does not
 change the terms of the third-party material below, which remains under its own license.
 
 ## AIHOT

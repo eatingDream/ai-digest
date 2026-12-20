@@ -3,7 +3,7 @@ name = "ai-digest"
 version = "1.6.4"
 edition = "2021"
 rust-version = "1.88"
-license = "MIT"
+license-file = "LICENSE"
 description = "AI news recall, static digest rendering, GEO generation, and encrypted publishing"
 repository = "https://github.com/eatingDream/ai-digest"
 
