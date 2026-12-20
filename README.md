@@ -10,7 +10,7 @@
 [![Release](https://img.shields.io/github/v/release/eatingDream/ai-digest?color=2952cc)](https://github.com/eatingDream/ai-digest/releases)
 ![Rust](https://img.shields.io/badge/rust-1.88%2B-3b82f6?logo=rust&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/typescript-5.x-3178c6?logo=typescript&logoColor=white)
-[![License: MIT](https://img.shields.io/badge/license-MIT-0f766e)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-0f766e)](LICENSE)
 
 English | [简体中文](README.zh-CN.md) · [Live Site](https://ai.dreamsi.cc) · [Releases](https://github.com/eatingDream/ai-digest/releases) · [AI Guide (`llms.txt`)](llms.txt)
 
@@ -83,4 +83,4 @@ Point your agent to [`llms.txt`](llms.txt), [`skills/ai-digest/SKILL.md`](skills
 
 ## License
 
-[MIT](LICENSE) — CSS design tokens adapted from [AIHOT](https://github.com/KKKKhazix/AIHOT) (MIT; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+[MITNC-1.0](LICENSE) — CSS design tokens adapted from [AIHOT](https://github.com/KKKKhazix/AIHOT) (MIT; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
