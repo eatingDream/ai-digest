@@ -2064,7 +2064,7 @@ fn seo_geo_comprehensive_hreflang_jsonld_feeds_api_catalog_and_security() {
             "<title>AI Digest (ai.example.org) — 每日与每周前沿 AI 简报 | 模型·论文·开源工程</title>"
         ));
         assert!(doc.contains("<h1>AI Digest · 每日与每周 AI 简报</h1>"));
-        assert!(doc.contains("155") && doc.contains("arXiv") && doc.contains("Hugging Face"));
+        assert!(doc.contains("200+") && doc.contains("arXiv") && doc.contains("Hugging Face"));
     }
     assert!(
         root_index_html.contains(r#"<link rel="canonical" href="https://ai.example.org/zh/">"#)
@@ -2401,7 +2401,7 @@ fn seo_geo_comprehensive_hreflang_jsonld_feeds_api_catalog_and_security() {
     for needle in [
         "AI Digest (ai.example.org)",
         "https://ai.example.org/",
-        "155",
+        "200+",
         "https://eatingdream.dev",
         "https://github.com/eatingDream/ai-digest",
         "/.well-known/api-catalog",
@@ -2417,7 +2417,7 @@ fn seo_geo_comprehensive_hreflang_jsonld_feeds_api_catalog_and_security() {
     assert!(
         zh_index_md.contains("https://ai.example.org/")
             && zh_index_md.contains("https://eatingdream.dev")
-            && zh_index_md.contains("155"),
+            && zh_index_md.contains("200+"),
         "zh/index.md missing identity disambiguation: {zh_index_md}"
     );
 

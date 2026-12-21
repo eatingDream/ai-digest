@@ -47,7 +47,7 @@ ai-digest weekly-late
 
 ## 2. X 召回（可选——按工具能力门控，只读）
 
-- **能力门控**：若当前 agent 运行器没有提供只读 X 检索工具（`search_posts_all`、`get_users_posts`、`search_news`、`get_news`），**直接干净跳过本节，不要报错中断**，在 `runs/S-weekly/filter-log.md` 注明 `X 召回：未启用（无 X 检索工具）`，继续基于本周 7 期日报与 `ai-digest weekly-late`（约 155 个公开信源）完成复盘。
+- **能力门控**：若当前 agent 运行器没有提供只读 X 检索工具（`search_posts_all`、`get_users_posts`、`search_news`、`get_news`），**直接干净跳过本节，不要报错中断**，在 `runs/S-weekly/filter-log.md` 注明 `X 召回：未启用（无 X 检索工具）`，继续基于本周 7 期日报与 `ai-digest weekly-late`（200+ 个公开信源）完成复盘。
 - **有 X 检索工具时**：按 `fetch/x-recall.zh-CN.md`，A、B、C 组用整周窗口（UTC：`M` 前一天 `T16:00:00Z` → `S` 当天 `T16:00:00Z`）各跑一遍（按需分页；**若 B2 / C1 仍含未替换的 `<account_1>` / `<zh_account_1>` 占位符则直接跳过**），D 组主题检索跑一遍，E 组 `search_news`（若支持）补行业和政策。X 只是线索，必须追到一手出处。**严禁**任何写操作（发帖、点赞、转发、关注、收藏、私信）。
 
 ## 3. 复盘与补漏

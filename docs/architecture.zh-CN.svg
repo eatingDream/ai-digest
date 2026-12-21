@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" role="img" aria-labelledby="t d" font-family="-apple-system,'SF Pro Text','PingFang SC','Noto Sans CJK SC',BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif">
   <title id="t">AI Digest 架构图</title>
-  <desc id="d">约 155 个公开信源与可选安全 X 召回汇入单文件 Rust 二进制 ai-digest 并行异步抓取与去重初筛层，经由 LLM 一手核验精选产出双语 Markdown，再由配置驱动的 Lucid Indigo TypeScript/CSS 前端资产渲染为单文件 HTML 并通过 Level 5/5 GEO、哈希锁定 CSP 与可选 AES-256-GCM 加密发布至 Cloudflare Pages，最后由 Rust 与 Node 双运行时端到端校验。</desc>
+  <desc id="d">200+ 个公开信源与可选安全 X 召回汇入单文件 Rust 二进制 ai-digest 并行异步抓取与去重初筛层，经由 LLM 一手核验精选产出双语 Markdown，再由配置驱动的 Lucid Indigo TypeScript/CSS 前端资产渲染为单文件 HTML 并通过 Level 5/5 GEO、哈希锁定 CSP 与可选 AES-256-GCM 加密发布至 Cloudflare Pages，最后由 Rust 与 Node 双运行时端到端校验。</desc>
   <defs>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#2952CC"/></marker>
     <marker id="ad" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#64748B"/></marker>
@@ -25,7 +25,7 @@
   <text x="119" y="92" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1E40AF">1 · 公开与可选信源</text>
 
   <g filter="url(#sh)"><rect x="34" y="108" width="170" height="64" rx="10" fill="#FFFFFF" stroke="#E2E8F0"/><rect x="34" y="108" width="4.5" height="64" rx="2.2" fill="#2952CC"/></g>
-  <text x="48" y="131" font-size="13" font-weight="650" fill="#0F1420">公开订阅源（约 155 个）</text>
+  <text x="48" y="131" font-size="13" font-weight="650" fill="#0F1420">公开订阅源（200+ 个）</text>
   <text x="48" y="148" font-size="11" fill="#4A5568">RSS · Atom · 官网博客</text>
   <text x="48" y="163" font-size="10.5" fill="#64748B">零 API 密钥开箱即用</text>
 

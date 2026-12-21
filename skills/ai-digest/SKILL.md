@@ -35,7 +35,7 @@ Run commands with the compiled `ai-digest` binary (`target/release/ai-digest` or
 
 | Step | Command | Notes |
 | --- | --- | --- |
-| Fetch candidates | `ai-digest fetch --daily --day YYYY-MM-DD --json` | Pulls ~155 open sources into `runs/<P>/fetch/`; zero API keys needed |
+| Fetch candidates | `ai-digest fetch --daily --day YYYY-MM-DD --json` | Pulls 200+ open sources into `runs/<P>/fetch/`; zero API keys needed |
 | Check / record ledger | `ai-digest ledger recent --json` / `ai-digest ledger add --day YYYY-MM-DD` | Tracks pushed (`★`) vs. seen (`☆`) items |
 | Curate Markdown | Follow `prompts/<en\|zh-CN>/{papers,daily,weekly}.md` | Read `filter-notes*.md`; use `ai-digest cand` & `ai-digest page`; never leak watchlists or secrets |
 | Render HTML | `ai-digest render digest-YYYY-MM-DD.md html/daily-YYYY-MM-DD.html --json` | Supports `--lang zh-CN\|en` and `--md-en` |

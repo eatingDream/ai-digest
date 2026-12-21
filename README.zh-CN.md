@@ -4,7 +4,7 @@
 
 # AI Digest
 
-**基于单一 Rust 二进制与 TypeScript 杂志级阅读器的 AI 日报 / 周报流水线：汇集约 155 个公开信源，渲染为单文件页面，发布为纵深加固、GEO 就绪的静态站点。**
+**基于单一 Rust 二进制与 TypeScript 杂志级阅读器的 AI 日报 / 周报流水线：汇集 200+ 个公开信源，渲染为单文件页面，发布为纵深加固、GEO 就绪的静态站点。**
 
 [![CI](https://github.com/eatingDream/ai-digest/actions/workflows/ci.yml/badge.svg)](https://github.com/eatingDream/ai-digest/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/eatingDream/ai-digest?color=2952cc)](https://github.com/eatingDream/ai-digest/releases)
@@ -34,7 +34,7 @@
 - **原生双语路由与静态 `latest`** — 自动配对 `<同名>.en.md` 生成对称 `/zh/` 与 `/en/` 站点目录（亦支持 `--md-en` 单页双语），输出 `hreflang`（含 `x-default`）多语言关联，并直接提供 HTTP 200 `/daily/latest` 与 `/weekly/latest`。
 - **默认公开的 Level 5/5 GEO 与 Agent 就绪** — 自动输出 `robots.txt` Content Signals、`sitemap.xml`、`llms.txt`/`llms-full.txt`、Atom（`/feed.xml`）/ RSS 2.0（`/rss.xml`）/ JSON Feed 1.1（`/feed.json`）订阅、JSON-LD 结构化数据、全站 `.md` 镜像、`/.well-known/api-catalog`（RFC 9727）、Agent Skills 索引与 Cloudflare Pages `_worker.js`（支持 `Accept: text/markdown` 与 `GET`/`HEAD`/`QUERY` `/.well-known/search`）。
 - **纵深安全与可选客户端加密** — 构建期 SHA-256 哈希锁定 CSP（零 `'unsafe-inline'` 脚本）、严格安全响应头、Markdown XSS 净化、HTML5 实体解码隐私扫描，以及一条参数即可开启的客户端 AES-256-GCM 加密（`--init --encrypt`）。
-- **约 155 个零密钥公开信源** — 开箱抓取 RSS/Atom、arXiv、Hugging Face、GitHub、实验室官博、HN 与 Reddit，X 召回完全可选且无需交出个人 Cookie。
+- **200+ 个零密钥公开信源** — 开箱抓取 RSS/Atom、arXiv、Hugging Face、GitHub、实验室官博、HN 与 Reddit，X 召回完全可选且无需交出个人 Cookie。
 
 ## 快速开始
 

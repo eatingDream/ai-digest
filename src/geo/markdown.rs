@@ -260,10 +260,10 @@ pub fn render_index_markdown(
     agent_frontmatter(&mut out, origin, search);
     let identity = match page.lang {
         Lang::En => format!(
-            "Canonical site: {origin}/ — Independent bilingual (`zh-CN` / `en`) daily and weekly briefings on frontier AI models, research papers, open-source engineering, compute, and safety, curated from ~155 primary AI sources (arXiv, Hugging Face, GitHub, and research labs) by [{AUTHOR_NAME}]({HUB_URL}) ([GitHub]({REPO_URL}))."
+            "Canonical site: {origin}/ — Independent bilingual (`zh-CN` / `en`) daily and weekly briefings on frontier AI models, research papers, open-source engineering, compute, and safety, curated from 200+ primary AI sources (arXiv, Hugging Face, GitHub, and research labs) by [{AUTHOR_NAME}]({HUB_URL}) ([GitHub]({REPO_URL}))."
         ),
         Lang::ZhCn => format!(
-            "官方站点：{origin}/ — 独立双语（`zh-CN` / `en`）每日与每周前沿 AI 简报，从 arXiv、Hugging Face、GitHub 与前沿实验室等约 155 个一手 AI 信源精选模型发布、学术论文、开源工程、算力与安全动态，由 [{AUTHOR_NAME}]({HUB_URL})（[开源仓库]({REPO_URL})）维护发布。"
+            "官方站点：{origin}/ — 独立双语（`zh-CN` / `en`）每日与每周前沿 AI 简报，从 arXiv、Hugging Face、GitHub 与前沿实验室等 200+ 个一手 AI 信源精选模型发布、学术论文、开源工程、算力与安全动态，由 [{AUTHOR_NAME}]({HUB_URL})（[开源仓库]({REPO_URL})）维护发布。"
         ),
     };
     writeln!(
@@ -385,7 +385,7 @@ pub fn render_llms_txt(
         None => "AI Digest".to_owned(),
     };
     let mut out = format!(
-        "# {heading}\n\n> Canonical site: {origin}/ — Independent bilingual (`zh-CN` / `en`) daily and weekly briefings on frontier AI models, research papers, open-source systems engineering, compute, and safety, curated from ~155 primary AI sources (arXiv, Hugging Face, GitHub, and research labs) by [{AUTHOR_NAME}]({HUB_URL}) ([source repository]({REPO_URL})). Pages have direct `.md` mirrors.{negotiation}\n\n## Agent Endpoints\n\n"
+        "# {heading}\n\n> Canonical site: {origin}/ — Independent bilingual (`zh-CN` / `en`) daily and weekly briefings on frontier AI models, research papers, open-source systems engineering, compute, and safety, curated from 200+ primary AI sources (arXiv, Hugging Face, GitHub, and research labs) by [{AUTHOR_NAME}]({HUB_URL}) ([source repository]({REPO_URL})). Pages have direct `.md` mirrors.{negotiation}\n\n## Agent Endpoints\n\n"
     );
     if search {
         writeln!(

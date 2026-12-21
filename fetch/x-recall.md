@@ -1,7 +1,7 @@
 # X recall list (optional, capability-gated, read-only)
 
 **Capability & placeholder gate**
-- **Optional by runner capability**: if read-only X search tools (`search_posts_all`, `get_users_posts`, `search_news`, `get_news`) are **not** available in the agent environment (for example, standard Claude Code, Cursor, or Codex without an X connector/MCP), **skip the connector protocol cleanly without failing** — either curate directly from the ~155 open feeds in `ai-digest fetch` or use one of the safe Grok-Bot-free alternatives below.
+- **Optional by runner capability**: if read-only X search tools (`search_posts_all`, `get_users_posts`, `search_news`, `get_news`) are **not** available in the agent environment (for example, standard Claude Code, Cursor, or Codex without an X connector/MCP), **skip the connector protocol cleanly without failing** — either curate directly from the 200+ open feeds in `ai-digest fetch` or use one of the safe Grok-Bot-free alternatives below.
 - **Skip unreplaced watch-account placeholders**: queries **B2** and **C1** below contain `<account_1>` / `<zh_account_1>` templates for the reader's personal circle. Before calling X search, check whether those placeholders have been replaced with real handles — if `<account_1>` or `<zh_account_1>` is still present, **skip that query** (record `B2=skipped(placeholder)` / `C1=skipped(placeholder)`) and never send literal `<...>` strings to the X API.
 
 ## Without a Grok Bot: Safe Ways to Recall X Sources (Free & Paid)
@@ -10,7 +10,7 @@ You do **not** need a Grok Bot (or any personal X login/cookies) to run AI Diges
 
 | Option | Cost | Account / Ban Risk | How to wire into AI Digest |
 |---|---|---|---|
-| **1. Open-feeds-only mode (built-in default)** | **Free** | **None** | Do nothing — `ai-digest fetch` already pulls ~155 RSS/Atom/arXiv/HF/GitHub/lab-blog/HN/Reddit/YouTube sources and captures almost all primary launches. |
+| **1. Open-feeds-only mode (built-in default)** | **Free** | **None** | Do nothing — `ai-digest fetch` already pulls 200+ RSS/Atom/arXiv/HF/GitHub/lab-blog/HN/Reddit/YouTube sources and captures almost all primary launches. |
 | **2. Read-only web search grounding** (`site:x.com/<handle>`) | **Free tier** (Gemini Search Grounding, Brave Search, Tavily, Exa, Perplexity) | **None** | Have your agent run 3–5 read-only web queries covering the lab handles in Section A + your date window, save verified leads to `runs/<P>/x-leads.md`, and always follow through to the primary blog/paper/repo URL. |
 | **3. Open cross-posted feeds & self-hosted RSS bridges** | **Free** | **None** | Add researchers' official Bluesky feeds (`https://bsky.app/profile/<handle>/rss`), Mastodon, Substack, or self-hosted [RSSHub](https://docs.rsshub.app/) public read-only routes directly to `fetch/sources.toml` with conservative polling intervals. |
 | **4. xAI Grok API (`x_search` live X tool)** *(recommended paid)* | **Paid** (pay-as-you-go API, typically pennies/day) | **None** (official API, zero X cookies) | Call xAI's Responses API (`https://api.x.ai/v1/responses`) with the built-in `x_search` tool (`allowed_x_handles`, `from_date`, `to_date`) using groups A–C below, then write `URL + one-sentence lead` lines to `runs/<P>/x-leads.md`. Store `XAI_API_KEY` in env or a `chmod 600` file outside the repo. |

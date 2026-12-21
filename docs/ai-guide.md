@@ -9,7 +9,7 @@ Run with the compiled `ai-digest` binary (`target/release/ai-digest` or `ai-dige
 | Step | Command | Purpose |
 | --- | --- | --- |
 | Initialize config | `ai-digest publish --init` (`--encrypt` for opt-in AES-256-GCM + random `SLUG`) | Creates `site/CONFIG` (or copy `site/CONFIG.example`) |
-| Fetch candidates | `ai-digest fetch --daily --day YYYY-MM-DD --json` (`--weekly` for weekly) | Pulls ~155 zero-key RSS/Atom/arXiv/HF/GitHub/blog/HN/Reddit sources into `runs/<P>/fetch/` |
+| Fetch candidates | `ai-digest fetch --daily --day YYYY-MM-DD --json` (`--weekly` for weekly) | Pulls 200+ zero-key RSS/Atom/arXiv/HF/GitHub/blog/HN/Reddit sources into `runs/<P>/fetch/` |
 | Ledger dedup | `ai-digest ledger recent --json` / `ai-digest ledger find` / `ai-digest ledger add --day YYYY-MM-DD` | Tracks pushed (`★`) vs. seen (`☆`) items across issues |
 | Curation helpers | `ai-digest cand`, `ai-digest check-cands`, `ai-digest page`, `ai-digest weekly-late`, `ai-digest xparse` | Inspect candidates, verify primary sources via SSRF-hardened DNS-pinned HTTP |
 | Curate Markdown | Follow `prompts/<en\|zh-CN>/{papers,daily,weekly}.md` against `filter-notes*.md` | Produces 7 editorial sections (`digest-<P>.md`, optional sibling `<stem>.en.md`) |
@@ -49,14 +49,14 @@ Environment variables take precedence over `site/CONFIG`.
 | `DIGEST_DEMO_PASSWORD` | — | Optional password for `ai-digest publish --demo` (unset = public demo) | — |
 | `GITHUB_TOKEN` / `GH_TOKEN` | — | Optional, raises GitHub API limits during fetch | — |
 
-Sources live in [fetch/sources.toml](../fetch/sources.toml); editorial selection rules live in [filter-notes.md](../filter-notes.md) / [filter-notes.zh-CN.md](../filter-notes.zh-CN.md).
+Sources live in [fetch/sources.toml](../fetch/sources.toml) (204 enabled / 208 configured); editorial selection rules live in [filter-notes.md](../filter-notes.md) / [filter-notes.zh-CN.md](../filter-notes.zh-CN.md).
 
 ## Safe Optional X Recall (No Grok Bot Required)
 
 X/Twitter recall is **100% optional** and never requires a Grok Bot or personal X cookies. Full templates live in [fetch/x-recall.md](../fetch/x-recall.md) ([中文](../fetch/x-recall.zh-CN.md)):
 
 - **Free & zero-risk paths**:
-  - **Open-feeds-only mode (default)** — prompts skip X cleanly and curate from ~155 open RSS/Atom/arXiv/HF/GitHub/lab-blog/HN/Reddit feeds.
+  - **Open-feeds-only mode (default)** — prompts skip X cleanly and curate from 200+ open RSS/Atom/arXiv/HF/GitHub/lab-blog/HN/Reddit feeds.
   - **Read-only web search grounding** — query `site:x.com/<handle>` over your date window using search grounding (Gemini, Brave, Tavily, Exa, Perplexity) without logging into X.
   - **Official cross-posted RSS & self-hosted bridges** — subscribe to Bluesky (`https://bsky.app/profile/<handle>/rss`), Mastodon, Substack, or self-hosted RSSHub public read-only routes in `fetch/sources.toml`.
 - **Paid & official API paths**:

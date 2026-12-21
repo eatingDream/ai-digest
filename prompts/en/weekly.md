@@ -46,7 +46,7 @@ The default window is last Monday–Sunday (`--day some-date` picks that day's w
 
 ## 2. X recall (optional — capability-gated, read-only)
 
-- **Capability gate**: if read-only X connector/search tools (`search_posts_all`, `get_users_posts`, `search_news`, `get_news`) are **not** available in your agent runner, **skip this section cleanly without failing**, note `X recall: skipped (no X search tool)` in `runs/S-weekly/filter-log.md`, and proceed with the week's 7 dailies + `ai-digest weekly-late` (~155 open feeds).
+- **Capability gate**: if read-only X connector/search tools (`search_posts_all`, `get_users_posts`, `search_news`, `get_news`) are **not** available in your agent runner, **skip this section cleanly without failing**, note `X recall: skipped (no X search tool)` in `runs/S-weekly/filter-log.md`, and proceed with the week's 7 dailies + `ai-digest weekly-late` (200+ open feeds).
 - **When X search tools ARE available**: per `fetch/x-recall.md`, run groups A, B, C once each with the whole-week window (UTC: the day before `M` at `T16:00:00Z` → `S` at `T16:00:00Z` for a UTC+8 reader; adjust to your DIGEST_TZ; page as needed), **skipping B2 and/or C1 if they still contain unreplaced `<account_1>` / `<zh_account_1>` placeholders**; run group D (topic search) and group E `search_news` (if available) to fill in industry and policy. X is only a lead; always trace it to a primary source. **Never** perform any write action (post, like, repost, follow, bookmark, DM).
 
 ## 3. Review and gap-filling
