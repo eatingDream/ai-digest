@@ -327,8 +327,8 @@ impl Edition<'_> {
         } else {
             self.lang
                 .choose(
-                    "Curated bilingual daily and weekly frontier AI briefings from ~155 primary sources — arXiv, Hugging Face, GitHub, and research labs — covering models, papers, open-source engineering, compute, and safety.",
-                    "双语每日与每周前沿 AI 简报：从 arXiv、Hugging Face、GitHub 与前沿实验室等约 155 个一手信源精选模型发布、学术论文、开源工程、算力与安全动态。",
+                    "Curated bilingual daily and weekly frontier AI briefings from 200+ primary sources — arXiv, Hugging Face, GitHub, and research labs — covering models, papers, open-source engineering, compute, and safety.",
+                    "双语每日与每周前沿 AI 简报：从 arXiv、Hugging Face、GitHub 与前沿实验室等 200+ 个一手信源精选模型发布、学术论文、开源工程、算力与安全动态。",
                 )
                 .to_owned()
         };

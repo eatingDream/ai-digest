@@ -57,7 +57,7 @@ ai-digest fetch --daily --reuse
 ## 2. X 召回（可选——按工具能力门控，只读，结果不进上下文）
 
 - **能力门控**：先检查当前 agent 运行环境是否提供只读 X 连接器/检索工具（`search_posts_all`、`get_users_posts`、`search_news`、`get_news`）。
-  - **若运行器没有 X 检索工具**：**直接干净跳过本节，不要报错或中断**，在 `runs/P/filter-log.md` 的 `## 信源情况` 里记一行 `X 召回：未启用（运行器无 X 检索工具）`，直接基于 `ai-digest fetch` 的约 155 个公开网页/RSS/arXiv/HF/GitHub/HN/Reddit 信源进入第 3 节。
+  - **若运行器没有 X 检索工具**：**直接干净跳过本节，不要报错或中断**，在 `runs/P/filter-log.md` 的 `## 信源情况` 里记一行 `X 召回：未启用（运行器无 X 检索工具）`，直接基于 `ai-digest fetch` 的 200+ 个公开网页/RSS/arXiv/HF/GitHub/HN/Reddit 信源进入第 3 节。
   - **若运行器有 X 检索工具**：按 `fetch/x-recall.zh-CN.md` 顶部的「调用协议」执行。运行 A（3 组）、B1 和 C2（中文关键词），B2 与 C1 **仅在已把 `<account_1>` / `<zh_account_1>` 占位符替换成真实账号名时才执行**（若仍含 `<account_1>` 或 `<zh_account_1>` 则直接跳过并记 `未配置跳过`）。每次调用结果落盘（`write_to_file`，不支持时由 Shell/文件工具落盘），`max_results` 50，`start_time`/`end_time` = 窗口（UTC：`P` 的前一天 `T16:00:00Z` → `P` 当天 `T16:00:00Z`，例 `P`=2026-11-18 → `2026-11-17T16:00:00Z` ~ `2026-11-18T16:00:00Z`）；E（`search_news`，若支持）2–3 个关键词；D（主题检索）默认不跑，只在某个版面明显空白或某条线索需要交叉验证时补 1–2 个。互不依赖的调用**同一个 block 并行发出**（与 `triage.md` 的分页 Read 一起）。跑完后运行一次 `ai-digest xparse A1=<文件> … --out runs/P/x-raw.md`；出现「⚠️ 截断」时按 `x-recall.zh-CN.md` 第 2b 条补页后**重跑一次**，再读输出作为 X 线索。C2 和 D 组一开始就传 `sort_order: "relevancy"`。
 - X 只是线索，必须追到一手出处（官方博客、arXiv、HF、GitHub、公司公告、监管文件、可靠媒体）。X 线索和 `triage.md` 通常指向同一批事件，**两边对一遍，只有 X 独有的线索才需要另查**。执行了 X 召回时，把线索记到 `runs/P/x-leads.md`（≤ 25 行，只记链接 + 一句话），文件开头先写 xparse 打印的那行每组条数（如 `A1=12 A2=3 A3=0 B1=25 B2=未配置跳过 C2=9`），没跑的组写 `未跑`。
 - **严禁**发帖、点赞、转发、关注、收藏、私信。

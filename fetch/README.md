@@ -2,7 +2,7 @@
 
 English | [简体中文](#ai精选-召回层fetch)
 
-Pull ~155 read-only open sources from [`sources.toml`](sources.toml) in parallel into deduplicated candidate shortlists using the single `ai-digest` Rust binary. Curation agents **always run this step first** (zero API keys required; optional `GITHUB_TOKEN`/`GH_TOKEN` raises GitHub REST API limits from 60 to 5,000 req/hr and warns on HTTP 403/429).
+Pull 200+ read-only open sources from [`sources.toml`](sources.toml) in parallel into deduplicated candidate shortlists using the single `ai-digest` Rust binary. Curation agents **always run this step first** (zero API keys required; optional `GITHUB_TOKEN`/`GH_TOKEN` raises GitHub REST API limits from 60 to 5,000 req/hr and warns on HTTP 403/429).
 
 ```bash
 ai-digest fetch --daily                                                # yesterday [P 00:00, P+1 00:00)
@@ -48,7 +48,7 @@ Environment variables (`DIGEST_TZ`, `DIGEST_ROOT`, `LEDGER_PATH`, `DIGEST_PREFER
 
 [English](#ai-digest-recall-layer-fetch) | 简体中文
 
-使用单文件 `ai-digest` Rust 二进制并行拉取 [`sources.toml`](sources.toml) 中约 155 个机器可读公开信源，输出去重候选清单。定时精选 agent **始终先跑此步**（零密钥、无需 Python 解释器；可选 `GITHUB_TOKEN`/`GH_TOKEN` 将 GitHub API 限额从 60 提至 5,000 次/小时，并在 403/429 时明确告警）。
+使用单文件 `ai-digest` Rust 二进制并行拉取 [`sources.toml`](sources.toml) 中 200+ 个机器可读公开信源，输出去重候选清单。定时精选 agent **始终先跑此步**（零密钥、无需 Python 解释器；可选 `GITHUB_TOKEN`/`GH_TOKEN` 将 GitHub API 限额从 60 提至 5,000 次/小时，并在 403/429 时明确告警）。
 
 ```bash
 ai-digest fetch --daily                                                # 昨天 [P 00:00, P+1 00:00)

@@ -1213,3 +1213,40 @@ url = "https://example.com/podcast.rss"
     assert_eq!(out[0].url, "https://example.com/audio/ep189.mp3");
     assert_eq!(out[1].url, "https://example.com/episodes/190");
 }
+
+#[test]
+fn docs_source_count_matches_registry_and_has_no_stale_155() {
+    let (_, entries) = parse_registry(include_str!("../fetch/sources.toml")).unwrap();
+    let enabled = entries.iter().filter(|s| s.enabled).count();
+    assert!(
+        enabled >= 200,
+        "expected >= 200 enabled sources in fetch/sources.toml, got {enabled}"
+    );
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    for rel in [
+        "README.md",
+        "README.zh-CN.md",
+        "docs/ai-guide.md",
+        "llms.txt",
+        "skills/ai-digest/SKILL.md",
+        "fetch/README.md",
+        "fetch/x-recall.md",
+        "fetch/x-recall.zh-CN.md",
+        "prompts/en/daily.md",
+        "prompts/en/weekly.md",
+        "prompts/zh-CN/daily.md",
+        "prompts/zh-CN/weekly.md",
+        "docs/architecture.en.svg",
+        "docs/architecture.zh-CN.svg",
+    ] {
+        let body = fs::read_to_string(root.join(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"));
+        assert!(
+            !body.contains("155"),
+            "{rel} still contains stale 155 source count"
+        );
+        assert!(
+            body.contains("200+"),
+            "{rel} should document 200+ open sources"
+        );
+    }
+}

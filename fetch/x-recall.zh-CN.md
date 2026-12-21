@@ -1,7 +1,7 @@
 # X 召回清单（可选、按工具能力启用，只读）
 
 **能力与占位符门控**
-- **按运行器能力可选执行**：如果当前 agent 运行环境没有提供只读 X 检索工具（`search_posts_all`、`get_users_posts`、`search_news`、`get_news` 等，例如未接入 X 连接器/MCP 的标准 Claude Code、Cursor、Codex），**直接干净跳过下方连接器协议，不要报错中断**——可以直接仅靠 `ai-digest fetch` 抓取的约 155 个公开信源成稿，或选用下方的「无 Grok Bot 安全替代方案」。
+- **按运行器能力可选执行**：如果当前 agent 运行环境没有提供只读 X 检索工具（`search_posts_all`、`get_users_posts`、`search_news`、`get_news` 等，例如未接入 X 连接器/MCP 的标准 Claude Code、Cursor、Codex），**直接干净跳过下方连接器协议，不要报错中断**——可以直接仅靠 `ai-digest fetch` 抓取的 200+ 个公开信源成稿，或选用下方的「无 Grok Bot 安全替代方案」。
 - **自动跳过未替换的账号占位符**：下文 **B2** 和 **C1** 含有 `<account_1>` / `<zh_account_1>` 个人关注圈模板占位符。调用前先检查是否已替换成真实账号名——若仍含 `<account_1>` 或 `<zh_account_1>`，**直接跳过该条查询**（记为 `B2=未配置跳过` / `C1=未配置跳过`），切勿把字面量 `<...>` 发给检索接口。
 
 ## 没有 Grok Bot 时如何安全抓取 X 信源（免费与付费途径）
@@ -10,7 +10,7 @@
 
 | 方案 | 费用 | 封号 / 账号风险 | 接入 AI Digest 方式 |
 |---|---|---|---|
-| **1. 纯公开信源模式（内置默认）** | **免费** | **零风险** | 无需额外配置：`ai-digest fetch` 默认抓取约 155 个 RSS/Atom/arXiv/HF/GitHub/官方博客/HN/Reddit/YouTube 信源，绝大多数一手发布已覆盖。 |
+| **1. 纯公开信源模式（内置默认）** | **免费** | **零风险** | 无需额外配置：`ai-digest fetch` 默认抓取 200+ 个 RSS/Atom/arXiv/HF/GitHub/官方博客/HN/Reddit/YouTube 信源，绝大多数一手发布已覆盖。 |
 | **2. 只读网页搜索引擎检索**（`site:x.com/<账号>`） | **免费额度**（Gemini 搜索接地、Brave Search、Tavily、Exa、Perplexity 等） | **零风险**（不登录 X） | 让 agent 用自带网页搜索工具按日期窗口检索 A 组核心实验室账号的公开动态，将核实后的线索写入 `runs/<P>/x-leads.md`，再一律追到官方博客/论文/仓库一手链接。 |
 | **3. 跨平台官方 RSS 与自建桥接** | **免费** | **零风险** | 许多研究者会在 Bluesky（原生 RSS：`https://bsky.app/profile/<handle>/rss`）、Mastodon、Substack 或官网博客同步发帖，可直接加进 `fetch/sources.toml`；若自建 [RSSHub](https://docs.rsshub.app/)，仅使用公开只读路由并保持低频轮询。 |
 | **4. xAI Grok 官方 API（`x_search` 工具）** *（付费首选）* | **付费**（按量计费，每日运行成本极低） | **零风险**（官方 API，无需 X 账号/Cookie） | 调用 xAI Responses API（`https://api.x.ai/v1/responses`）并启用内置 `x_search` 工具（支持 `allowed_x_handles` 与 `from_date`/`to_date`），套用下文 A–C 组账号清单即可，结果整理成「链接 + 一句话」写入 `runs/<P>/x-leads.md`。密钥 `XAI_API_KEY` 放在环境变量或仓库外 `chmod 600` 文件中。 |

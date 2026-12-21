@@ -4,7 +4,7 @@
 
 # AI Digest
 
-**A single-binary Rust + TypeScript editorial pipeline that turns ~155 open AI sources into a daily & weekly digest published as a hardened, GEO-ready static site.**
+**A single-binary Rust + TypeScript editorial pipeline that turns 200+ open AI sources into a daily & weekly digest published as a hardened, GEO-ready static site.**
 
 [![CI](https://github.com/eatingDream/ai-digest/actions/workflows/ci.yml/badge.svg)](https://github.com/eatingDream/ai-digest/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/eatingDream/ai-digest?color=2952cc)](https://github.com/eatingDream/ai-digest/releases)
@@ -34,7 +34,7 @@ It is **not** a hosted SaaS newsletter, a cookie-scraping X bot, or a heavy JS f
 - **Native bilingual routes & static `latest`** — pairs `<stem>.en.md` into symmetric `/zh/` & `/en/` site trees (or single-file `--md-en` bilingual HTML) with `hreflang` alternates (including `x-default`) and direct HTTP 200 `/daily/latest` and `/weekly/latest` pages.
 - **Public-first Level 5/5 GEO & Agent Readiness** — emits `robots.txt` Content Signals, `sitemap.xml`, `llms.txt`/`llms-full.txt`, Atom (`/feed.xml`), RSS 2.0 (`/rss.xml`), and JSON Feed 1.1 (`/feed.json`) feeds, JSON-LD structured data, `.md` mirrors, `/.well-known/api-catalog` (RFC 9727), Agent Skills discovery, and a Cloudflare Pages `_worker.js` supporting `Accept: text/markdown` and `GET`/`HEAD`/`QUERY` `/.well-known/search`.
 - **Hardened security & opt-in encryption** — build-time SHA-256 hash-locked CSP (zero `'unsafe-inline'` scripts), strict security headers, Markdown XSS neutralization, entity-aware privacy scanning, and one-flag client-side AES-256-GCM encryption (`--init --encrypt`).
-- **~155 zero-key open sources** — RSS/Atom, arXiv, Hugging Face, GitHub, lab blogs, HN, and Reddit out of the box, with optional read-only X recall requiring no personal cookies.
+- **200+ zero-key open sources** — RSS/Atom, arXiv, Hugging Face, GitHub, lab blogs, HN, and Reddit out of the box, with optional read-only X recall requiring no personal cookies.
 
 ## Quick Start
 

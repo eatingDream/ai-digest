@@ -1,6 +1,6 @@
 # ai-digest
 
-> Open-source Rust (`ai-digest` single binary) + TypeScript/CSS pipeline that fetches ~155 frontier AI sources, guides an LLM agent to curate daily and weekly Markdown digests, renders single-file Lucid Indigo editorial HTML, and publishes a hardened, GEO/agent-ready Cloudflare Pages site (public by default, opt-in AES-256-GCM encryption).
+> Open-source Rust (`ai-digest` single binary) + TypeScript/CSS pipeline that fetches 200+ frontier AI sources, guides an LLM agent to curate daily and weekly Markdown digests, renders single-file Lucid Indigo editorial HTML, and publishes a hardened, GEO/agent-ready Cloudflare Pages site (public by default, opt-in AES-256-GCM encryption).
 
 ## For AI Agents
 
@@ -11,7 +11,7 @@
 
 ## Pipeline & Key Modules
 
-- [src/fetch/](src/fetch/): Async Rust recall (`ai-digest fetch`) across ~155 zero-key RSS/Atom/arXiv/HF/GitHub/HN/Reddit sources (`--json` supported) plus helpers (`cand`, `check-cands`, `page`, `weekly-late`, `xparse`).
+- [src/fetch/](src/fetch/): Async Rust recall (`ai-digest fetch`) across 200+ zero-key RSS/Atom/arXiv/HF/GitHub/HN/Reddit sources (`--json` supported) plus helpers (`cand`, `check-cands`, `page`, `weekly-late`, `xparse`).
 - [src/ledger.rs](src/ledger.rs): Deduplication ledger subcommand (`ai-digest ledger find|recent|add`).
 - [prompts/](prompts/): Self-contained daily, weekly, and papers curation prompts (`en` and `zh-CN`).
 - [src/render/](src/render/) & [web/](web/): Markdown -> single-file editorial HTML renderer (`ai-digest render`, `--json`, `--md-en`, inline LaTeX math) with compile-time embedded TypeScript/CSS assets (`web/dist/`).
