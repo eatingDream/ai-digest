@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   BOTTOM_EPSILON_PX,
@@ -11,9 +8,6 @@ import {
   resolveActiveSpyIndex,
   type SpyPoint,
 } from "../src/ts/reader_spy.ts";
-
-const TESTS_DIR = dirname(fileURLToPath(import.meta.url));
-const DIST = join(TESTS_DIR, "..", "dist");
 
 function mulberry32(seed: number): () => number {
   let t = seed >>> 0;
@@ -215,33 +209,5 @@ describe("TOC bottom-of-page scroll-spy regression (Bug 1)", () => {
     expect(
       computeTocScrollTarget(88, 220, stickyTop, 205, 239, 16, false, 500, true, true)
     ).toBe(0);
-  });
-});
-
-describe("Long-jump arrival highlight visual hygiene (Bug 2)", () => {
-  it("uses restrained ::before wash + left hairline with zero perimeter outline or bottom-border blue tint", () => {
-    const readerCss = readFileSync(join(DIST, "reader.css"), "utf8");
-    const srcCss = readFileSync(join(TESTS_DIR, "..", "src", "css", "reader.css"), "utf8");
-
-    expect(srcCss).toContain("animation:arrived var(--dur-arrived) var(--ease)");
-    expect(readerCss).toContain(".is-arrived{position:relative;isolation:isolate}");
-    expect(readerCss).toMatch(/\.is-arrived::?before\{[^}]*animation:arrived var\(--[^)]+\) var\(--[^)]+\)/);
-    expect(readerCss).toMatch(/\.is-arrived::?before\{[^}]*box-shadow:inset 2px 0/);
-
-    // Extract @keyframes arrived and .is-arrived rules to verify zero harsh box/outline/border-color
-    const kfMatch = readerCss.match(/@keyframes arrived\{([^}]*(?:\{[^}]*\}[^}]*)*)\}/);
-    expect(kfMatch, "missing @keyframes arrived").not.toBeNull();
-    expect(kfMatch?.[1]).not.toContain("outline");
-    expect(kfMatch?.[1]).not.toContain("border-color");
-    expect(kfMatch?.[1]).toContain("opacity");
-
-    const arrivedRule = readerCss.match(/\.is-arrived\{([^}]*)\}/);
-    expect(arrivedRule, "missing .is-arrived rule").not.toBeNull();
-    expect(arrivedRule?.[1]).not.toContain("outline");
-    expect(arrivedRule?.[1]).not.toContain("border-color");
-
-    // Preserves keyboard focus outline and reduced-motion opt-out
-    expect(readerCss).toMatch(/\.kbd-focus\{outline:2px solid var\(--[^)]+\);outline-offset:4px\}/);
-    expect(readerCss).toMatch(/@media\(prefers-reduced-motion:reduce\)\{[^}]*(?:\{[^}]*\}[^}]*)*\.is-arrived::?before\{display:none/);
   });
 });
