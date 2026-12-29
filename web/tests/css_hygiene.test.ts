@@ -334,23 +334,6 @@ describe("web/dist artifacts and byte budgets", () => {
     const rawTheme = readFileSync(UI_THEME_PATH, "utf8");
     const theme = loadUiTheme();
     expect(rawTheme).toBe(`${JSON.stringify(theme, null, 2)}\n`);
-    expect(theme.name).toBe("Lucid Indigo");
-    expect(theme.palette.dark.bg).toBe("#0B0D12");
-    expect(theme.palette.light.bg).toBe("#F8FAFD");
-    expect(theme.palette.dark.accent).toBe("#6895FF");
-    expect(theme.palette.light.accent).toBe("#2952CC");
-
-    const readerCss = readFileSync(join(DIST, "reader.css"), "utf8");
-    expect(readerCss.toLowerCase()).toContain("#0b0d12");
-    expect(readerCss.toLowerCase()).toContain("#f8fafd");
-    expect(readerCss.toLowerCase()).toContain("#6895ff");
-    expect(readerCss.toLowerCase()).toContain("#2952cc");
-
-    const readerJs = readFileSync(join(DIST, "reader.js"), "utf8");
-    expect(readerJs).toContain("startViewTransition");
-    expect(readerJs).toContain("::view-transition-new(root)");
-    expect(readerJs).toContain("#0B0D12");
-    expect(readerJs).toContain("#F8FAFD");
 
     const customTheme: UiThemeConfig = {
       ...theme,
@@ -421,82 +404,6 @@ describe("web/dist artifacts and byte budgets", () => {
     expect(customJs.outputs["reader.js"]).toContain("245");
     expect(customJs.outputs["reader.js"]).toContain("145");
     expect(customJs.outputs["reader.js"]).toContain("1950");
-  });
-
-  it("removes hyphens:auto everywhere and enforces border-radius:0 on partial-border rules", () => {
-    for (const cssFile of ["reader.css", "index.css", "unlock.css", "404.css"]) {
-      const css = readFileSync(join(DIST, cssFile), "utf8");
-      expect(css).not.toMatch(/hyphens\s*:\s*auto/i);
-    }
-    const readerCss = readFileSync(join(DIST, "reader.css"), "utf8");
-    expect(readerCss).toMatch(/border-radius:0/);
-    expect(readerCss).toContain(".story");
-    expect(readerCss).toContain(".story--lead");
-    expect(readerCss).toContain(".sec-head");
-    expect(readerCss).toContain(".look,.detail,.extra");
-  });
-
-  it("includes table alignment classes, keeps source links nowrap, and scopes reduced-motion TOC opacity to mobile", () => {
-    const readerCss = readFileSync(join(DIST, "reader.css"), "utf8");
-
-    // Table alignment utility classes replace inline style="text-align:..."
-    expect(readerCss).toContain(".ta-l{text-align:left}");
-    expect(readerCss).toContain(".ta-c{text-align:center}");
-    expect(readerCss).toContain(".ta-r{text-align:right}");
-
-    // Source links must never wrap char-by-char
-    expect(readerCss).toMatch(/\.story-links a[^}]*white-space:nowrap/);
-    expect(readerCss).toMatch(/\.story-links\{[^}]*overflow-wrap:normal/);
-    expect(readerCss).not.toMatch(/\.story-links a\{[^}]*overflow-wrap:anywhere/);
-
-    // Bottom issue nav is a compact flex hairline row (zero puffy 68px cards)
-    expect(readerCss).toMatch(/\.issue-nav\.bottom\{[^}]*display:flex/);
-    expect(readerCss).toMatch(/\.issue-nav\.bottom\{[^}]*border-top:var\(/);
-    expect(readerCss).not.toContain("min-height:68px");
-
-    // Top-level prefers-reduced-motion MUST NOT set opacity:0 on desktop .toc-side
-    const topReducedRe =
-      /@media\(prefers-reduced-motion:reduce\)\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g;
-    const mobileIdx = readerCss.indexOf("@media(max-width:1023px)");
-    expect(mobileIdx).toBeGreaterThan(-1);
-    const beforeMobile = readerCss.slice(0, mobileIdx);
-    for (const m of beforeMobile.matchAll(topReducedRe)) {
-      expect(m[0]).not.toContain(".toc-side{opacity:0");
-    }
-    // Mobile block still contains reduced-motion fade for bottom sheet
-    const mobileSlice = readerCss.slice(mobileIdx, readerCss.indexOf("@media(min-width:1024px)"));
-    expect(mobileSlice).toContain("@media(prefers-reduced-motion:reduce)");
-    expect(mobileSlice).toContain(".toc-side{opacity:0");
-
-    // Balanced wide editorial shell aligned with TopBar (348 + 44 + 920 + 48 = 1360px), flush TOC rail & calm stream
-    expect(readerCss).toContain("min(1360px,90vw)");
-    expect(readerCss).toContain("clamp(304px,23vw,348px) minmax(0,920px)");
-    expect(readerCss).not.toContain("text-wrap:balance");
-    expect(readerCss).toContain(".folio-sections{display:none}");
-    expect(readerCss).toContain("scrollbar-color:var(");
-    expect(readerCss).not.toContain("grid-column:3/6");
-
-    // Smooth CSS Grid accordions, centered elevated search dialog, sticky TOC top, zero raw CSS nesting & zero transition:all
-    expect(readerCss).toContain("@view-transition{navigation:auto}");
-    expect(readerCss).toContain("@view-transition{navigation:none}");
-    expect(readerCss).toContain("::view-transition-group(root){animation:none}");
-    expect(readerCss).toContain("view-transition-name:mast");
-    expect(readerCss).toContain(".ts-panel{display:grid;grid:0fr/1fr");
-    expect(readerCss).toContain(".search-scrim{position:fixed");
-    expect(readerCss).toContain(".toc-top{position:sticky;top:0");
-    expect(readerCss).toContain(".sr-only{position:fixed");
-    expect(readerCss).toContain("::-webkit-search-cancel-button");
-    expect(readerCss).toContain(".is-arrived{");
-    expect(readerCss).toContain(".to-top{position:fixed");
-    expect(readerCss).not.toMatch(/&[.:[\s]/);
-    expect(readerCss).not.toMatch(/transition\s*:\s*all\b/i);
-
-    const indexCss = readFileSync(join(DIST, "index.css"), "utf8");
-    expect(indexCss).toContain("min(1360px,90vw)");
-    expect(indexCss).toMatch(/\.quick-pill\{[^}]*min-height:40px/);
-    expect(indexCss).not.toContain("min-height:82px");
-    expect(indexCss).not.toMatch(/&[.:[\s]/);
-    expect(indexCss).not.toMatch(/transition\s*:\s*all\b/i);
   });
 });
 

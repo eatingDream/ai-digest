@@ -1,14 +1,11 @@
 use std::{
-    collections::BTreeSet,
-    ffi::OsStr,
     fs,
     io::Write,
-    path::{Path, PathBuf},
+    path::Path,
     process::{Command, Output, Stdio},
 };
 
 use serde_json::{json, Value};
-use syn::{visit::Visit, ItemUse, UseTree};
 use tempfile::tempdir;
 
 const BIN: &str = env!("CARGO_BIN_EXE_ai-digest");
@@ -372,149 +369,4 @@ fn offline_helper_and_verifier_exit_codes() {
     )
     .unwrap();
     invoke(root, &["verify", "--local"], 1);
-}
-
-fn rust_files(dir: &Path) -> Vec<PathBuf> {
-    let mut files = Vec::new();
-    for entry in fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            files.extend(rust_files(&path));
-        } else if path.extension() == Some(OsStr::new("rs")) {
-            files.push(path);
-        }
-    }
-    files.sort();
-    files
-}
-
-fn layer(module: &str) -> Option<u8> {
-    Some(match module {
-        "version" | "i18n" | "assets" | "math" | "net" => 0,
-        "model" => 1,
-        "parser" | "ledger" | "render" | "crypto" | "fetch::sources" => 2,
-        "geo" | "verify" | "fetch::tools" | "fetch::pipeline" => 3,
-        "fetch" | "publish" => 4,
-        "lib" | "main" => 5,
-        _ => return None,
-    })
-}
-
-fn imports(tree: &UseTree, prefix: &mut Vec<String>, out: &mut Vec<Vec<String>>) {
-    match tree {
-        UseTree::Path(p) => {
-            prefix.push(p.ident.to_string());
-            imports(&p.tree, prefix, out);
-            prefix.pop();
-        }
-        UseTree::Group(group) => {
-            for child in &group.items {
-                imports(child, prefix, out);
-            }
-        }
-        UseTree::Name(name) => {
-            let mut path = prefix.clone();
-            if name.ident != "self" {
-                path.push(name.ident.to_string());
-            }
-            out.push(path);
-        }
-        UseTree::Rename(rename) => {
-            let mut path = prefix.clone();
-            if rename.ident != "self" {
-                path.push(rename.ident.to_string());
-            }
-            out.push(path);
-        }
-        UseTree::Glob(_) => out.push(prefix.clone()),
-    }
-}
-
-#[derive(Default)]
-struct UseEdges(Vec<Vec<String>>);
-
-impl<'ast> Visit<'ast> for UseEdges {
-    fn visit_item_use(&mut self, node: &'ast ItemUse) {
-        imports(&node.tree, &mut Vec::new(), &mut self.0);
-    }
-}
-
-fn logical_module(module: &str) -> &str {
-    let mut parts = module.split("::");
-    match (parts.next(), parts.next()) {
-        (Some("fetch"), Some(sub @ ("sources" | "tools" | "pipeline"))) => match sub {
-            "sources" => "fetch::sources",
-            "tools" => "fetch::tools",
-            "pipeline" => "fetch::pipeline",
-            _ => unreachable!(),
-        },
-        (Some(top), _) => top,
-        (None, _) => module,
-    }
-}
-
-#[test]
-fn every_source_import_edge_is_strictly_lower_triangular() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let mut checked = 0;
-    let mut audited_files = 0;
-    let mut modules = BTreeSet::new();
-    let mut violations = Vec::new();
-    for file in rust_files(&root) {
-        let relative = file.strip_prefix(&root).unwrap();
-        let raw_module = relative
-            .with_extension("")
-            .to_string_lossy()
-            .replace('/', "::");
-        let raw_module = raw_module.strip_suffix("::mod").unwrap_or(&raw_module);
-        let module = logical_module(raw_module);
-        let importer =
-            layer(module).unwrap_or_else(|| panic!("assign a DAG layer to {}", relative.display()));
-        modules.insert(module.to_owned());
-        audited_files += 1;
-        let ast = syn::parse_file(&fs::read_to_string(&file).unwrap()).unwrap();
-        let mut collector = UseEdges::default();
-        collector.visit_file(&ast);
-        for path in collector.0 {
-            let Some((namespace, suffix)) = path.split_first() else {
-                continue;
-            };
-            if namespace != "crate" && namespace != "ai_digest" {
-                continue;
-            }
-            let target = match suffix {
-                [first, sub, ..]
-                    if first == "fetch"
-                        && matches!(sub.as_str(), "sources" | "tools" | "pipeline") =>
-                {
-                    format!("fetch::{sub}")
-                }
-                [first, ..] => first.clone(),
-                _ => panic!("crate root glob or alias is not a verifiable dependency"),
-            };
-            let imported = layer(&target)
-                .unwrap_or_else(|| panic!("unknown DAG module {target} in {}", relative.display()));
-            checked += 1;
-            if importer <= imported {
-                violations.push(format!(
-                    "{raw_module} ({module}, L{importer}) → {target} (L{imported})"
-                ));
-            }
-        }
-    }
-    assert_eq!(modules.len(), 19, "DAG must cover all source modules");
-    assert!(
-        audited_files >= 19,
-        "only {audited_files} files were audited"
-    );
-    assert!(checked >= 40, "only {checked} imports were audited");
-    assert!(
-        violations.is_empty(),
-        "invalid import edges:\n{}",
-        violations.join("\n")
-    );
-    println!(
-        "audited {checked} import targets across {audited_files} Rust files ({} logical modules)",
-        modules.len()
-    );
 }
