@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   BOTTOM_EPSILON_PX,
@@ -8,6 +11,9 @@ import {
   resolveActiveSpyIndex,
   type SpyPoint,
 } from "../src/ts/reader_spy.ts";
+
+const TESTS_DIR = dirname(fileURLToPath(import.meta.url));
+const DIST = join(TESTS_DIR, "..", "dist");
 
 function mulberry32(seed: number): () => number {
   let t = seed >>> 0;
@@ -209,5 +215,13 @@ describe("TOC bottom-of-page scroll-spy regression (Bug 1)", () => {
     expect(
       computeTocScrollTarget(88, 220, stickyTop, 205, 239, 16, false, 500, true, true)
     ).toBe(0);
+  });
+});
+
+describe("Keyboard focus and reduced-motion accessibility (Bug 2)", () => {
+  it("preserves .kbd-focus outline and disables .is-arrived::before flash under prefers-reduced-motion", () => {
+    const readerCss = readFileSync(join(DIST, "reader.css"), "utf8");
+    expect(readerCss).toMatch(/\.kbd-focus\{outline:2px solid var\(--[^)]+\);outline-offset:4px\}/);
+    expect(readerCss).toMatch(/@media\(prefers-reduced-motion:reduce\)\{[^}]*(?:\{[^}]*\}[^}]*)*\.is-arrived::?before\{display:none/);
   });
 });
