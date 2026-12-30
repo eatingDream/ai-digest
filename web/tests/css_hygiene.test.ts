@@ -405,6 +405,37 @@ describe("web/dist artifacts and byte budgets", () => {
     expect(customJs.outputs["reader.js"]).toContain("145");
     expect(customJs.outputs["reader.js"]).toContain("1950");
   });
+
+  it("enforces CSS hygiene (zero hyphens:auto, raw nesting, transition:all), CSP/a11y utilities, and mobile-only reduced-motion TOC opacity", () => {
+    for (const cssFile of ["reader.css", "index.css", "unlock.css", "404.css"]) {
+      const css = readFileSync(join(DIST, cssFile), "utf8");
+      expect(css, `${cssFile} must not use hyphens:auto`).not.toMatch(/hyphens\s*:\s*auto/i);
+      expect(css, `${cssFile} must not leak raw uncompiled CSS nesting`).not.toMatch(/&[.:[\s]/);
+      expect(css, `${cssFile} must not use transition:all`).not.toMatch(/transition\s*:\s*all\b/i);
+    }
+
+    const readerCss = readFileSync(join(DIST, "reader.css"), "utf8");
+
+    // CSP-safe table alignment utilities and screen-reader utility
+    expect(readerCss).toContain(".ta-l{text-align:left}");
+    expect(readerCss).toContain(".ta-c{text-align:center}");
+    expect(readerCss).toContain(".ta-r{text-align:right}");
+    expect(readerCss).toContain(".sr-only{position:fixed");
+
+    // Top-level prefers-reduced-motion MUST NOT set opacity:0 on desktop .toc-side
+    const topReducedRe =
+      /@media\(prefers-reduced-motion:reduce\)\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g;
+    const mobileIdx = readerCss.indexOf("@media(max-width:1023px)");
+    expect(mobileIdx).toBeGreaterThan(-1);
+    const beforeMobile = readerCss.slice(0, mobileIdx);
+    for (const m of beforeMobile.matchAll(topReducedRe)) {
+      expect(m[0]).not.toContain(".toc-side{opacity:0");
+    }
+    // Mobile block still contains reduced-motion fade for bottom sheet
+    const mobileSlice = readerCss.slice(mobileIdx, readerCss.indexOf("@media(min-width:1024px)"));
+    expect(mobileSlice).toContain("@media(prefers-reduced-motion:reduce)");
+    expect(mobileSlice).toContain(".toc-side{opacity:0");
+  });
 });
 
 describe("zero orphan CSS class selectors across all 4 page types", () => {
